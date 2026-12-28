@@ -42,6 +42,11 @@ class _Sched:
 def _prepara_scheduler(monkeypatch, refresco=None):
     sched = _Sched(refresco)
     monkeypatch.setattr(scheduler, "get_scheduler", lambda: sched)
+    # La cadencia real sale de la base del programa, que en un clon limpio no existe.
+    monkeypatch.setattr(
+        scheduler, "_refresh_schedule",
+        lambda: (timedelta(hours=24), datetime(2026, 1, 1, 7, 0), ""),
+    )
     return sched
 
 
