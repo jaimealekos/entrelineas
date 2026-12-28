@@ -1,79 +1,99 @@
 {% extends "base.html" %}
-{% block title %}newsphotostalker{% endblock %}
+{% from "_iconos.html" import icono %}
+{% block title %}Búsquedas · entrelíneas{% endblock %}
 {% block content %}
-
-<div class="page-head page-head-actions-only">
-  <div class="head-actions">
-    {% if order_mode %}
-    <span class="order-hint muted small" id="order-status">arrastra las búsquedas de un grupo a otro</span>
-    <form method="post" action="/groups" class="inline">
-      <button class="btn btn-ghost">+ grupo</button>
-    </form>
-    <a href="/" class="btn btn-primary">✓ hecho</a>
-    {% else %}
-    <a href="/searches/new" class="btn btn-primary">+ nueva búsqueda</a>
-    <a href="/?order=1" class="btn btn-ghost" title="crear grupos y mover búsquedas entre ellos">grupos y orden</a>
-    {% endif %}
+{% set grupo_defecto = grupo_por_defecto %}
+<div class="bq">
+<div class="tb">
+  <h1>Búsquedas</h1>
+  <div class="r">
+    <span id="gestion-estado" role="status">{% if nueva %}Añadida «{{ nueva.name }}» a {{ nueva.group.titulo if nueva.group else grupo_defecto }}{% endif %}</span>
   </div>
 </div>
 
-<div class="table-wrap">
-<table class="searches compact {% if order_mode %}ordering{% endif %}" id="panel">
-  <thead>
-    <tr>
-      {% if order_mode %}<th class="col-grip"></th>{% endif %}
-      <th>Estado</th>
-      <th class="col-search">Búsqueda</th>
-      <th>Última novedad</th>
-      <th>Agencia</th>
-      <th>Acciones</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for block in blocks %}
-    {% set g = block.group %}
-
-    {# Cabecera del grupo. Fuera del modo edición es un ENLACE a su feed: es la
-       funcionalidad nueva, y el sitio donde el usuario va a buscarla es el
-       propio rótulo. Se mantiene la maqueta del separador de la 1.1 —aire
-       encima y una regla con el rótulo—, que es el corte entre bloques que ya
-       había. #}
-    <tr class="row-sep" data-type="group" data-id="{{ g.id }}"
-        {% if order_mode %}draggable="true"{% endif %}>
-      {% if order_mode %}
-      <td class="col-grip"><span class="grip" title="Arrastra para mover el grupo entero">⠿</span></td>
-      <td colspan="4">
-        <input class="sep-input" type="text" value="{{ g.name }}" placeholder="Nombre del grupo"
-               aria-label="Nombre del grupo">
-      </td>
-      <td class="actions">
-        <form method="post" action="/groups/{{ g.id }}/delete" class="inline"
-              onsubmit="return confirm('¿Quitar el grupo «{{ g.titulo }}»? Sus búsquedas NO se borran: pasan a «Sin grupo».');">
-          <button class="icon-btn danger" title="Quitar el grupo (las búsquedas se conservan)">✕</button>
-        </form>
-      </td>
+<form method="post" action="/searches" class="bq-alta">
+  <label>Fotógrafo o texto
+    <input type="text" name="query" required{% if foco_alta %} autofocus{% endif %}>
+  </label>
+  <label>Tipo
+    <select name="kind">
+      {% for val, lbl in kind_choices %}
+      <option value="{{ val }}" {% if nueva and nueva.kind == val %}selected{% endif %}>{{ lbl }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Agencia
+    <select name="agency">
+      {% for val, lbl in agency_choices %}
+      <option value="{{ val }}" {% if nueva and nueva.agency == val %}selected{% endif %}>{{ lbl }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Grupo
+    <select name="group_id">
+      {% if all_groups %}
+      {% for grupo in all_groups %}
+      <option value="{{ grupo.id }}" {% if grupo_alta == grupo.id %}selected{% endif %}>{{ grupo.titulo }}</option>
+      {% endfor %}
       {% else %}
-      <td colspan="5">
-        <a class="sep-label" href="/groups/{{ g.id }}"
-           title="Ver de corrido las fotos de las {{ block.rows|length }} búsquedas de este grupo">
-          <span>{{ g.titulo }}</span>
-          <span class="sep-meta">
-            {{ block.rows|length }} {{ 'búsqueda' if block.rows|length == 1 else 'búsquedas' }}
-            {%- if block.con_novedades %} · <b class="sep-nuevas">{{ block.con_novedades }} con {{ 'novedad' if block.con_novedades == 1 else 'novedades' }}</b>{% endif %}
-          </span>
-        </a>
-      </td>
+      <option value="">Sin grupo</option>
       {% endif %}
-    </tr>
+    </select>
+  </label>
+  <input type="hidden" name="retention_mode" value="time">
+  <input type="hidden" name="retention_months" value="3">
+  <input type="hidden" name="enabled" value="on">
+  <button type="submit" class="btn btn-primary">Añadir</button>
+</form>
 
+<div id="panel">
+{% for block in blocks %}
+{% set g = block.group %}
+{% if not (g.titulo == grupo_defecto and not block.rows) %}
+<section class="bq-grupo" data-id="{{ g.id }}">
+  <header class="bq-cab">
+    <button type="button" class="bq-asa" aria-label="Mover «{{ g.titulo }}». Flechas arriba y abajo.">{{ icono('asa') }}</button>
+    <input type="text" class="bq-titulo" name="name" value="{{ g.name }}" aria-label="Nombre del grupo" placeholder="Sin título"{% if grupo_nuevo == g.id %} autofocus{% endif %}>
+    <small class="bq-cuenta">{{ block.rows|length }} {{ 'búsqueda' if block.rows|length == 1 else 'búsquedas' }}</small>
+    <a class="bq-ver" href="/groups/{{ g.id }}">Ver fotos</a>
+    {% if g.titulo != grupo_defecto %}
+    <form method="post" action="/groups/{{ g.id }}/delete" class="inline"{% if block.rows %} data-confirma="¿Quitar el grupo «{{ g.titulo }}»? Sus búsquedas pasan a «Sin grupo»."{% endif %}>
+      <button type="submit" class="icon-btn bq-papelera" title="Quitar el grupo" aria-label="Quitar el grupo «{{ g.titulo }}»">{{ icono('papelera') }}</button>
+    </form>
+    {% endif %}
+  </header>
+  <ul class="bq-lista">
     {% for st in block.rows %}
     {% set s = st.search %}
-
-    {% if edit_id == s.id and not order_mode %}
-    {# Modo edición de UNA búsqueda: la fila se expande a un panel a ancho
-       completo; la tabla conserva sus columnas y el resto de filas no se mueven. #}
-    <tr class="row-edit">
-      <td colspan="5">
+    {% set n = st.asset_count %}
+    <li class="bq-fila{% if nueva and nueva.id == s.id %} bq-nueva{% endif %}{% if not s.enabled %} row-off{% endif %}" data-id="{{ s.id }}" id="b-{{ s.id }}">
+      <button type="button" class="bq-asa" aria-label="Mover «{{ s.name }}». Flechas arriba y abajo.">{{ icono('asa') }}</button>
+      <span class="bq-estado">
+        {% if st.is_running %}
+        <span class="working" title="buscando novedades…" aria-label="buscando"></span>
+        {% elif not s.enabled %}
+        <span class="paused" title="búsqueda pausada">{{ icono('pausa') }}</span>
+        {% else %}
+        <span class="dot {{ 'dot-new' if st.has_new else 'dot-idle' }}" title="{{ 'novedades desde la última visita' if st.has_new else 'sin novedades' }}"></span>
+        {% endif %}
+      </span>
+      <div class="bq-nombre">
+        <a class="search-name" href="/searches/{{ s.id }}">{{ s.name }}</a>
+        {% if s.last_error %}<div class="err-msg" title="{{ s.last_error }}">{{ icono('aviso') }} {{ s.last_error[:60] }}</div>{% endif %}
+      </div>
+      <span class="bq-fecha">{% if st.has_new %}<span class="fresh" title="entró {{ st.last_added|humanize }}">{{ st.newest|corta }}</span>{% endif %}</span>
+      <span class="agency agency-{{ s.agency }}">{{ s.agency|upper }}</span>
+      <span class="bq-acciones">
+        <button type="button" class="cal-btn" data-search-id="{{ s.id }}" title="Días con resultados" aria-label="Calendario de resultados" aria-expanded="false">{{ icono('calendario') }}</button>
+        <form method="post" action="/searches/{{ s.id }}/run" class="inline">
+          <button class="icon-btn" title="Buscar novedades ahora">{{ icono('actualizar') }}</button>
+        </form>
+        <a href="/busquedas?edit={{ s.id }}#b-{{ s.id }}" class="icon-btn bq-editar-btn" title="Editar" aria-label="Editar" aria-expanded="{{ 'true' if edit_id == s.id else 'false' }}" aria-controls="editar-{{ s.id }}">{{ icono('editar') }}</a>
+        <form method="post" action="/searches/{{ s.id }}/delete" class="inline" data-confirma="¿Borrar la búsqueda «{{ s.name }}»{% if n %} y {{ 'su foto' if n == 1 else 'sus %d fotos'|format(n) }}{% endif %}? No se puede deshacer.">
+          <button class="icon-btn bq-papelera" title="Borrar la búsqueda" aria-label="Borrar «{{ s.name }}»">{{ icono('papelera') }}</button>
+        </form>
+      </span>
+      <div class="bq-editar" id="editar-{{ s.id }}"{% if edit_id != s.id %} hidden{% endif %}>
         <form method="post" action="/searches/{{ s.id }}" class="edit-panel">
           <label>Nombre
             <input type="text" name="name" value="{{ s.name }}" placeholder="Nombre">
@@ -102,7 +122,7 @@
               {% endfor %}
             </select>
           </label>
-          <label>Retención
+          <label class="edit-ancha">Retención
             <span class="edit-retention">
               <select name="retention_mode">
                 {% for val, lbl in retention_choices %}
@@ -117,82 +137,29 @@
             <input type="checkbox" name="enabled" {% if s.enabled %}checked{% endif %}> Activa
           </label>
           <div class="edit-footer">
-            <span class="muted small">Última ejecución: {{ s.last_run_at|humanize }} · {{ st.asset_count }} fotos · {{ st.total_mb }} MB</span>
+            <span class="muted small">Última ejecución: {{ s.last_run_at|humanize }} · {{ 'ninguna foto' if not n else '1 foto' if n == 1 else '%d fotos'|format(n) }} · {{ st.total_mb|string|replace('.', ',') }} MB</span>
             <span class="edit-actions">
               <button type="submit" class="btn btn-primary">Guardar</button>
-              <a href="/" class="btn btn-ghost">Cancelar</a>
+              <a href="/busquedas" class="btn btn-ghost bq-cancelar">Cancelar</a>
             </span>
           </div>
         </form>
-        <form method="post" action="/searches/{{ s.id }}/delete" class="edit-delete"
-              onsubmit="return confirm('¿Borrar la búsqueda «{{ s.name }}» y todas sus fotos?');">
-          <button class="btn btn-ghost danger">✕ Borrar búsqueda y sus fotos</button>
-        </form>
-      </td>
-    </tr>
-
-    {% else %}
-    <tr class="{% if not s.enabled %}row-off{% endif %}" data-type="search" data-id="{{ s.id }}"
-        {% if order_mode %}draggable="true"{% endif %}>
-      {% if order_mode %}
-      <td class="col-grip"><span class="grip" title="Arrastra para mover">⠿</span></td>
-      {% endif %}
-      <td>
-        {% if st.is_running %}
-        <span class="working" title="buscando novedades…" aria-label="buscando"></span>
-        {% else %}
-        <span class="dot {{ 'dot-new' if st.has_new else 'dot-idle' }}"
-              title="{{ 'novedades desde tu última visita' if st.has_new else 'sin novedades' }}"></span>
-        {%- endif %}
-        {%- if not s.enabled %}<span class="paused" title="búsqueda pausada">&#9208;&#65038;</span>{% endif %}
-        {%- if not order_mode %}<button type="button" class="cal-btn" data-search-id="{{ s.id }}"
-                title="Días con resultados" aria-label="Calendario de resultados"
-                aria-expanded="false">
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-            <rect x="1.5" y="2.5" width="9" height="8" fill="none" stroke="currentColor"/>
-            <path d="M1.5 5.5h9M4 1v3M8 1v3" fill="none" stroke="currentColor"/>
-          </svg>
-        </button>
-        {%- endif %}
-      </td>
-      <td class="col-search">
-        <a class="search-name" href="/searches/{{ s.id }}">{{ s.name }}</a>
-        {% if s.last_error %}<div class="err-msg" title="{{ s.last_error }}">⚠ {{ s.last_error[:60] }}</div>{% endif %}
-      </td>
-      {# La fecha de la novedad solo tiene sentido donde hay luz encendida. #}
-      <td class="col-fresh">
-        {% if st.has_new %}
-        <span class="fresh" title="entró {{ st.last_added|humanize }}">{{ st.newest|corta }}</span>
-        {% else %}<span class="muted">—</span>{% endif %}
-      </td>
-      <td><span class="agency agency-{{ s.agency }}">{{ s.agency|upper }}</span></td>
-      <td class="actions">
-        {% if not order_mode %}
-        <form method="post" action="/searches/{{ s.id }}/run" class="inline">
-          <button class="icon-btn" title="Buscar novedades ahora">↻</button>
-        </form>
-        <a href="/?edit={{ s.id }}" class="icon-btn" title="Editar">✎</a>
-        {% endif %}
-      </td>
-    </tr>
-    {% endif %}
-
-    {% else %}
-    {# Grupo vacío: en modo edición hace falta verlo para poder soltarle algo
-       dentro; fuera, una fila que dice que está vacío es más honesta que un
-       rótulo suelto sin nada debajo. #}
-    <tr class="row-grupo-vacio" data-type="empty" data-group="{{ g.id }}">
-      <td colspan="{{ 6 if order_mode else 5 }}" class="empty-mini">
-        {% if order_mode %}arrastra búsquedas hasta aquí{% else %}grupo vacío{% endif %}
-      </td>
-    </tr>
+      </div>
+    </li>
     {% endfor %}
-
-    {% else %}
-    <tr><td colspan="{{ 6 if order_mode else 5 }}" class="empty">No hay búsquedas todavía. <a href="/searches/new">Crea la primera</a>.</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
+  </ul>
+  <p class="bq-vacio">Grupo vacío. Arrastrar aquí una búsqueda.</p>
+</section>
+{% endif %}
+{% endfor %}
 </div>
 
+<form method="post" action="/groups" class="bq-grupo-nuevo">
+  <input type="text" name="name" required aria-label="Nombre del grupo nuevo" placeholder="Nombre del grupo nuevo">
+  <button type="submit" class="btn">Crear grupo</button>
+</form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/gestion.js?v={{ static_version('gestion.js') }}"></script>
 {% endblock %}

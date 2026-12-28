@@ -119,7 +119,7 @@ def test_busqueda_con_sesion_caida_no_se_reintenta_y_dice_los_dias(tmp_path):
     mensaje = str(e.value)
     assert e.value.reintentable is False
     assert "aguantó" in mensaje and "días" in mensaje
-    assert "iniciar sesión en Reuters" in mensaje
+    assert "Iniciar sesión en Reuters" in mensaje
 
 
 def test_sin_fichero_de_login_el_aviso_sale_igual_pero_sin_la_medida(tmp_path):
@@ -131,7 +131,7 @@ def test_sin_fichero_de_login_el_aviso_sale_igual_pero_sin_la_medida(tmp_path):
         _busca(ad)
 
     assert "aguantó" not in str(e.value)
-    assert "iniciar sesión en Reuters" in str(e.value)
+    assert "Iniciar sesión en Reuters" in str(e.value)
 
 
 # --- muro de DataDome ------------------------------------------------------
@@ -290,7 +290,7 @@ def test_login_sin_sesion_dice_cuanto_aguanto(tmp_path):
 def test_login_en_docker_remite_a_novnc(tmp_path, monkeypatch):
     """Dentro de un contenedor el navegador del sistema no tiene pantalla: la
     instrucción tiene que ser la del script noVNC, no el botón del panel."""
-    monkeypatch.setenv("NEWSPHOTOSTALKER_DOCKER", "1")
+    monkeypatch.setenv("ENTRELINEAS_DOCKER", "1")
     ad = _adaptador(tmp_path, url=URL_LOGIN, html=LOGIN_CON_CAPTCHA)
 
     with pytest.raises(SinSesionError) as e:
@@ -301,7 +301,7 @@ def test_login_en_docker_remite_a_novnc(tmp_path, monkeypatch):
 
 
 def test_busqueda_sin_sesion_en_docker_remite_a_novnc(tmp_path, monkeypatch):
-    monkeypatch.setenv("NEWSPHOTOSTALKER_DOCKER", "1")
+    monkeypatch.setenv("ENTRELINEAS_DOCKER", "1")
     ad = _adaptador(tmp_path, url=URL_LOGIN, html=LOGIN_CON_CAPTCHA)
 
     with pytest.raises(SinSesionError) as e:

@@ -1,0 +1,32 @@
+# Servicio systemd de Entrelíneas.
+#
+# Instalación (ajusta rutas y usuario a tu servidor):
+#   sudo cp deploy/entrelineas.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now entrelineas
+#
+# El motor escucha en un socket unix; nginx es el único expuesto (ver
+# deploy/nginx.conf.example). Reuters en modo live necesita display: si el
+# servidor no tiene, cambia ExecStart por
+#   /usr/bin/xvfb-run -a <venv>/bin/uvicorn app.main:app --uds /run/entrelineas/entrelineas.sock
+
+[Unit]
+Description=Entrelíneas (motor de ingesta + panel)
+After=network.target
+
+[Service]
+Type=simple
+User=entrelineas
+Group=entrelineas
+WorkingDirectory=/opt/entrelineas
+ExecStart=/opt/entrelineas/.venv/bin/uvicorn app.main:app --uds /run/entrelineas/entrelineas.sock
+# Crea /run/entrelineas con permisos correctos y lo limpia al parar.
+RuntimeDirectory=entrelineas
+# nginx (grupo www-data) tiene que poder escribir en el socket: umask abierto
+# solo para el socket del RuntimeDirectory.
+UMask=0007
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

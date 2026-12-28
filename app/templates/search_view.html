@@ -1,87 +1,81 @@
 {% extends "base.html" %}
-{% block title %}{{ search.name }} · newsphotostalker{% endblock %}
+{% from "_iconos.html" import icono %}
+{% from "_fotos.html" import filas %}
+{% block title %}{{ search.name }} · entrelíneas{% endblock %}
 {% block content %}
-
-<div class="page-head">
-  <h1>
-    {{ search.name }}
-    <span class="muted">({{ total }} fotos · {{ stats.total_mb }} MB)</span>
-  </h1>
-  <div class="head-actions">
+<div class="tb">
+  <h1>{{ search.name }}</h1>
+  <p>{{ search.agency|upper }} · {{ total }} fotos · {{ stats.total_mb }} MB</p>
+  <div class="r">
     <form method="post" action="/searches/{{ search.id }}/run" class="inline">
-      <button class="btn btn-ghost" title="Buscar novedades ahora">↻ Ejecutar</button>
+      <input type="hidden" name="volver" value="busqueda">
+      <button class="ch" title="Buscar novedades ahora">Actualizar ahora</button>
     </form>
-    <a href="/?edit={{ search.id }}" class="btn btn-ghost">✎ Editar</a>
-    <a href="/" class="btn btn-ghost">← Volver</a>
+    <a class="ch" href="/busquedas?edit={{ search.id }}#b-{{ search.id }}">Editar</a>
   </div>
 </div>
+
+{% if search.last_error %}
+<div class="err-msg aviso-error">{{ icono('aviso') }} {{ search.last_error }}</div>
+{% endif %}
 
 {% if assets %}
-<div class="photo-grid">
-  {% for a in assets %}
-  {# La ficha va dentro del enlace a la foto; la fila de abajo, FUERA: el nombre
-     del fotógrafo es a su vez un enlace (a la agencia) y un enlace dentro de
-     otro no es HTML válido —el navegador parte la etiqueta y el resultado es
-     impredecible. #}
-  {% set es_nueva = a.id in destacadas %}
-  <div class="card{% if es_nueva %} card-nueva{% endif %}">
-    <a class="card-link" href="/asset/{{ a.id }}">
-      <div class="card-img">
-        {% if a.thumbnail_path %}
-        <img loading="lazy" src="/media/{{ a.thumbnail_path }}" alt="{{ a.title or a.caption or '' }}">
-        {% else %}
-        <div class="noimg">sin imagen</div>
-        {% endif %}
-        {% if es_nueva %}<span class="marca-nueva" title="No la habías visto">nueva</span>{% endif %}
-      </div>
-      <div class="card-body">
-        <div class="card-cap">{{ (a.caption or a.title or '')[:110] }}</div>
-      </div>
-    </a>
-    <div class="card-meta">
-      {% set busqueda = url_del_fotografo(a.agency, a.photographer) %}
-      {% if busqueda %}
-      <a class="autor" href="{{ busqueda }}" target="_blank" rel="noopener noreferrer"
-         title="Ver el trabajo de {{ a.photographer }} en {{ a.agency|upper }}">{{ a.photographer }}</a>
-      {% else %}
-      <span>{{ a.photographer or '—' }}</span>
-      {% endif %}
-      <span>{{ a.captured_at|ymd }}</span>
-    </div>
-  </div>
-  {% endfor %}
-</div>
-
 {% set pages = ((total - 1) // per_page) + 1 %}
-{% if pages > 1 %}
-<div class="pager">
-  {% if page > 1 %}<a class="btn btn-ghost" href="/searches/{{ search.id }}?page={{ page-1 }}">← Anterior</a>{% endif %}
-  <span class="muted">Página {{ page }} de {{ pages }}</span>
-  {% if page < pages %}<a class="btn btn-ghost" href="/searches/{{ search.id }}?page={{ page+1 }}">Siguiente →</a>{% endif %}
-</div>
-{% endif %}
+<div class="ar">
+  <div class="ar-fotos">
+    {% set ns = namespace(mes="") %}
+    {% for d in dias %}
+    {% set clave = d.dia.strftime('%Y-%m') %}
+    <div class="rp"{% if clave != ns.mes %} id="m-{{ clave }}"{% set ns.mes = clave %}{% endif %}>
+      <b>{{ d.dia|fecha_larga }}</b>
+      <span>{{ d.fotos[0].titular if d.fotos else '' }}</span>
+      <span>{{ d.fotos|length }}</span>
+    </div>
+    {{ filas(d.fotos, 220) }}
+    {% endfor %}
 
-{# En la última página, tras la foto más antigua: ofrecer descargar más histórico. #}
-{% if page >= pages %}
-<div class="backfill-cta">
-  <p class="muted">Has llegado a la foto más antigua guardada. ¿Quieres bajar más histórico
-    (hasta el límite de retención: {{ search.retention_summary() }})?</p>
-  <form method="post" action="/searches/{{ search.id }}/backfill"
-        onsubmit="return confirm('Descargar el histórico hasta el límite de retención ({{ search.retention_summary() }})? Puede tardar varios minutos; corre en segundo plano (mira Actividad).');">
-    <button class="btn btn-primary">⤓ Rellenar histórico</button>
-  </form>
-</div>
-{% endif %}
+    {% if pages > 1 %}
+    <div class="pager">
+      {% if page > 1 %}<a class="btn" href="/searches/{{ search.id }}?page={{ page-1 }}">{{ icono('flecha-izq') }} Anterior</a>{% endif %}
+      <span class="muted small">Página {{ page }} de {{ pages }}</span>
+      {% if page < pages %}<a class="btn" href="/searches/{{ search.id }}?page={{ page+1 }}">Siguiente {{ icono('flecha-der') }}</a>{% endif %}
+    </div>
+    {% endif %}
 
+    {# En la última página, tras la foto más antigua: ofrecer descargar más histórico. #}
+    {% if page >= pages %}
+    <div class="backfill-cta">
+      <p class="muted small">Fin de las fotos guardadas. «Rellenar histórico» descarga las anteriores, hasta el
+        límite de retención ({{ search.retention_summary() }}).</p>
+      <form method="post" action="/searches/{{ search.id }}/backfill"
+            onsubmit="return confirm('¿Descargar el histórico hasta el límite de retención ({{ search.retention_summary() }})? La descarga se realiza en segundo plano y puede durar varios minutos. El resultado se registra en Actividad.');">
+        <button class="btn btn-primary">{{ icono('descargar') }} Rellenar histórico</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  {% set ns_meses = namespace(max=1) %}
+  {% for m, n, p in meses %}
+  {% if n > ns_meses.max %}{% set ns_meses.max = n %}{% endif %}
+  {% endfor %}
+  <nav class="es" aria-label="Meses">
+    {% for m, n, p in meses %}
+    <a href="/searches/{{ search.id }}?page={{ p }}#m-{{ m }}"
+       style="--h:{{ (n / ns_meses.max * 100)|round(1) }}%">
+      {{ m|mes_corto }}<span>{{ n }}</span>
+    </a>
+    {% endfor %}
+  </nav>
+</div>
 {% else %}
 <div class="empty-state">
-  <p>Esta búsqueda aún no tiene fotos.</p>
-  <p class="muted">Pulsa «↻ Ejecutar» para las novedades, o descarga el histórico completo:</p>
+  <p>Esta búsqueda no tiene fotos.</p>
+  <p class="muted small">«Actualizar ahora» obtiene las fotos recientes. «Rellenar histórico» descarga también las anteriores.</p>
   <form method="post" action="/searches/{{ search.id }}/backfill"
-        onsubmit="return confirm('Descargar el histórico hasta el límite de retención ({{ search.retention_summary() }})? Puede tardar varios minutos; corre en segundo plano (mira Actividad).');">
-    <button class="btn btn-primary">⤓ Rellenar histórico</button>
+        onsubmit="return confirm('¿Descargar el histórico hasta el límite de retención ({{ search.retention_summary() }})? La descarga se realiza en segundo plano y puede durar varios minutos. El resultado se registra en Actividad.');">
+    <button class="btn btn-primary">{{ icono('descargar') }} Rellenar histórico</button>
   </form>
 </div>
 {% endif %}
-
 {% endblock %}

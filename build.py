@@ -2,8 +2,8 @@
 
     python build.py
 
-Deja en ``dist/`` la carpeta ``newsphotostalker/`` y un
-``newsphotostalker-<sistema>-<version>.zip`` con ella dentro: eso es lo que se
+Deja en ``dist/`` la carpeta ``entrelineas/`` y un
+``entrelineas-<sistema>-<version>.zip`` con ella dentro: eso es lo que se
 adjunta a una release. El usuario descomprime y ejecuta.
 
 Compila para el sistema en el que se ejecuta y solo para ese, porque nada de
@@ -15,7 +15,7 @@ Dos formas de empaquetar, según el sistema:
 * **Windows → versión portable**: un Python embebido (el de python.org) que un
   ``.bat`` arranca sobre el código. No se usa PyInstaller.
 * **macOS y Linux → PyInstaller**: un ejecutable de un archivo por carpeta
-  (*onedir*). Ver ``newsphotostalker.spec``.
+  (*onedir*). Ver ``entrelineas.spec``.
 
 Opciones útiles al desarrollar:
 
@@ -37,7 +37,7 @@ import zipfile
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent
-NOMBRE = "newsphotostalker"
+NOMBRE = "entrelineas"
 WIN = sys.platform == "win32"
 
 #: El lanzador que verá el usuario, y que se comprueba tras compilar.
@@ -66,7 +66,7 @@ rem ventana negra ERA el programa —cerrarla lo mataba— y ademas dejaba a la
 rem vista sus tripas: peticiones HTTP, avisos de Chrome, trazas.
 rem
 rem Si algo falla al arrancar, el programa saca un aviso del sistema y deja el
-rem detalle en data\\newsphotostalker.log: sin consola, un fallo mudo dejaria al
+rem detalle en data\\entrelineas.log: sin consola, un fallo mudo dejaria al
 rem usuario mirando una pantalla donde no pasa nada.
 cd /d "%~dp0"
 set "NPS_PORTABLE=1"
@@ -78,7 +78,7 @@ exit
 #: se cierra sola. El .bat normal no muestra nada.
 BAT_CONSOLA = """\
 @echo off
-title newsphotostalker (modo consola)
+title entrelineas (modo consola)
 cd /d "%~dp0"
 set "NPS_PORTABLE=1"
 echo Modo consola: aqui se ve lo que hace el programa por dentro.
@@ -105,10 +105,10 @@ INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>newsphotostalker</string>
-  <key>CFBundleDisplayName</key><string>newsphotostalker</string>
-  <key>CFBundleIdentifier</key><string>com.jaimealekos.newsphotostalker</string>
-  <key>CFBundleExecutable</key><string>newsphotostalker</string>
+  <key>CFBundleName</key><string>entrelíneas</string>
+  <key>CFBundleDisplayName</key><string>entrelíneas</string>
+  <key>CFBundleIdentifier</key><string>com.jaimealekos.entrelineas</string>
+  <key>CFBundleExecutable</key><string>entrelineas</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleVersion</key><string>{version}</string>
   <key>CFBundleShortVersionString</key><string>{version}</string>
@@ -120,11 +120,11 @@ INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 
 APP_LANZADOR = """\
 #!/bin/sh
-# Puerta de entrada en macOS: doble clic en newsphotostalker.app.
+# Puerta de entrada en macOS: doble clic en entrelineas.app.
 # No abre ninguna Terminal; el programa aparece en la barra de menús.
 #
 # Sube tres niveles porque este script vive en
-#   newsphotostalker.app/Contents/MacOS/
+#   entrelineas.app/Contents/MacOS/
 # y el programa de verdad está en la carpeta que contiene al .app.
 CARPETA="$(cd "$(dirname "$0")/../../.." && pwd)" || exit 1
 cd "$CARPETA" || exit 1
@@ -132,9 +132,9 @@ cd "$CARPETA" || exit 1
 # macOS pone en cuarentena todo lo que sale de un .zip descargado, y basta una
 # pieza marcada para que el arranque muera. Son ficheros tuyos: no pide clave.
 xattr -dr com.apple.quarantine . 2>/dev/null
-chmod +x ./newsphotostalker 2>/dev/null
+chmod +x ./entrelineas 2>/dev/null
 
-exec ./newsphotostalker "$@"
+exec ./entrelineas "$@"
 """
 
 #: Lanzador de macOS. Un ejecutable de Unix sin extensión se puede abrir con
@@ -156,9 +156,9 @@ cd "$(dirname "$0")" || exit 1
 xattr -dr com.apple.quarantine . 2>/dev/null
 
 # Y el bit de ejecución, que algunos desempaquetadores se dejan por el camino.
-chmod +x ./newsphotostalker 2>/dev/null
+chmod +x ./entrelineas 2>/dev/null
 
-./newsphotostalker "$@"
+./entrelineas "$@"
 estado=$?
 
 # Si algo falla, la ventana NO se cierra: el mensaje de error es justo lo que
@@ -166,7 +166,7 @@ estado=$?
 if [ "$estado" -ne 0 ]; then
   echo
   echo "----------------------------------------------------------------"
-  echo "newsphotostalker ha terminado con el error $estado."
+  echo "entrelíneas ha terminado con el error $estado."
   echo "Copia el texto de arriba: es lo que hace falta para diagnosticarlo."
   echo "----------------------------------------------------------------"
   printf "Pulsa Intro para cerrar esta ventana. "
@@ -373,7 +373,7 @@ def main() -> int:
         zip_final = comprimir(carpeta)
         print(f"zip:     {zip_final}  ({tamano(zip_final)})")
     arranque = LANZADOR if WIN else f"./{LANZADOR}"
-    print(f"\nListo. Para probarlo, ejecuta {arranque} de esa carpeta.")
+    print(f"\nPara probarlo, ejecuta {arranque} de esa carpeta.")
     return 0
 
 

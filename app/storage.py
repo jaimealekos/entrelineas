@@ -38,15 +38,16 @@ def to_relative(path: str | None) -> str | None:
         return None
     settings = get_settings()
     try:
-        return str(Path(path).resolve().relative_to(settings.media_dir.resolve()))
+        return Path(path).resolve().relative_to(settings.media_dir.resolve()).as_posix()
     except ValueError:
-        return path
+        return Path(path).as_posix()
 
 
 def to_absolute(rel_path: str | None) -> Path | None:
     if not rel_path:
         return None
-    return get_settings().media_dir / rel_path
+    # Las bases antiguas guardaron rutas con la barra invertida de Windows.
+    return get_settings().media_dir / rel_path.replace("\\", "/")
 
 
 def write_metadata(directory: Path, metadata: dict) -> None:
@@ -54,14 +55,21 @@ def write_metadata(directory: Path, metadata: dict) -> None:
 
 
 def remove_asset_files(*rel_paths: str | None) -> None:
-    """Delete an asset's files (and its now-empty directory)."""
+    """Delete an asset's files, its miniatures (and its now-empty directory)."""
     dirs = set()
     for rel in rel_paths:
         abs_path = to_absolute(rel)
-        if abs_path and abs_path.exists():
-            dirs.add(abs_path.parent)
+        if abs_path is None:
+            continue
+        dirs.add(abs_path.parent)
+        if abs_path.exists():
             abs_path.unlink(missing_ok=True)
     for d in dirs:
+        if not d.is_dir():
+            continue
+        for mini in d.glob("mini_*"):
+            if mini.is_file():
+                mini.unlink(missing_ok=True)
         meta = d / "metadata.json"
         meta.unlink(missing_ok=True)
         try:

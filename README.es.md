@@ -1,14 +1,17 @@
 <p align="right"><a href="README.md">English</a> · <b>Español</b></p>
 
-# newsphotostalker
+# entrelíneas
 
-Vigilancia de fotógrafos de agencia. AP, Reuters, AFP, Getty.
-Versión 1.4.0. Licencia MIT. Windows, macOS, Linux.
+<p align="center"><strong><!-- SINOPSIS_PROGRAMA -->Vigilante de fotógrafos de agencia: AP, Reuters, AFP y Getty<!-- /SINOPSIS_PROGRAMA --></strong></p>
+
+<p align="center"><!-- DESARROLLO_PROGRAMA -->Busca cada cierto tiempo por fotógrafo o por texto en las&nbsp;cuatro&nbsp;agencias. Descarga<br>las fotos nuevas con su pie, autor, crédito y fecha, y las archiva en&nbsp;el&nbsp;equipo.<br>Las reúne en una portada, agrupadas por noticia, y marca las que aún no se&nbsp;han&nbsp;visto.<!-- /DESARROLLO_PROGRAMA --></p>
+
+Versión 1.5.0. Licencia MIT. Windows, macOS, Linux.
 
 [Descargas](../../releases) · [Manual](MANUAL.md)
 
 <p align="center">
-  <img src="docs/screenshots/01-dashboard.png" alt="Panel" width="860">
+  <img src="docs/screenshots/01-dashboard.png" alt="Novedades" width="860">
 </p>
 
 ## Objeto
@@ -23,8 +26,21 @@ máquina local.
 - Búsqueda por fotógrafo o por texto, por agencia.
 - Refresco global programado (intervalo mínimo: 24 h) o a petición. Adelanto
   aleatorio de hasta `refresh_jitter_minutes` (20 por defecto).
-- Marca de novedades por búsqueda. Se apaga solo al abrir esa búsqueda.
+- Portada con las fotos nuevas de todas las búsquedas, agrupadas por reportaje.
+- Archivo por días y meses, con filtro por agencia.
+- Marca de novedades por búsqueda. Se apaga al abrir esa búsqueda o al ver en la
+  portada todas sus fotos nuevas: cada una queda vista cuando aparece entera
+  tras el primer desplazamiento.
 - Calendario de resultados por búsqueda: días del mes con fotos y su recuento.
+- Columna de meses en la página de cada búsqueda: destaca el mes a la vista al
+  desplazarse.
+- Teclas izquierda y derecha en la ficha de una foto: anterior y siguiente de su
+  búsqueda. Las nuevas llevan una línea roja discontinua la primera vez que se
+  abren.
+- Barra de acciones sobre la foto abierta: volver a la página de origen,
+  siguiente nueva, copiar el pie, descargar y ver en la agencia.
+- Tira de miniaturas junto a la foto abierta con toda su búsqueda. Las nuevas
+  llevan marco rojo hasta que se abren.
 - Grupos. Orden por arrastre. Feed de grupo: todas las imágenes de sus
   búsquedas, de la más nueva a la más antigua.
 - Relleno de histórico hasta el límite de retención.
@@ -70,9 +86,9 @@ Playwright y dependencias incluidos.
 
 | Sistema | Arranque                 |
 |---------|--------------------------|
-| Windows | `newsphotostalker.bat`   |
-| macOS   | `newsphotostalker.app`   |
-| Linux   | `./newsphotostalker`     |
+| Windows | `entrelineas.bat`   |
+| macOS   | `entrelineas.app`   |
+| Linux   | `./entrelineas`     |
 
 Linux, guion de instalación:
 
@@ -89,8 +105,8 @@ Directorio de datos: `data/`, junto al lanzador. Contiene base, imágenes,
 perfil de navegador, clave y registro. Copia de `data/` = copia completa.
 Requiere permiso de escritura: no descomprimir en `C:\Archivos de programa`.
 
-Registro: `data/newsphotostalker.log`. Rota a 10 MB, guarda 5. También bajo
-Docker. Windows: `newsphotostalker (consola).bat` arranca con consola visible.
+Registro: `data/entrelineas.log`. Rota a 10 MB, guarda 5. También bajo
+Docker. Windows: `entrelineas (consola).bat` arranca con consola visible.
 
 ### macOS
 
@@ -99,20 +115,20 @@ Aplicación sin firmar. Primer arranque: cancelar el aviso; Ajustes del Sistema
 programa:
 
 ```sh
-xattr -dr com.apple.quarantine . && ./newsphotostalker
+xattr -dr com.apple.quarantine . && ./entrelineas
 ```
 
 ### Servidor
 
 ```sh
-newsphotostalker --host 0.0.0.0 --sin-navegador
+entrelineas --host 0.0.0.0 --sin-navegador
 ```
 
 Docker: `docker-compose.yml` en la raíz del repositorio.
 
 ## Sesión de Reuters
 
-Entrada manual, una vez: `ajustes → iniciar sesión en Reuters`. Se abre una
+Entrada manual, una vez: `Ajustes → Iniciar sesión en Reuters`. Se abre una
 ventana de navegador. Al cerrarla, la sesión se comprueba y se guarda en
 `data/browser/`. Las búsquedas siguientes van sin ventana.
 
@@ -127,7 +143,7 @@ ventana de navegador. Al cerrarla, la sesión se comprueba y se guarda en
   Abre Chrome sin Playwright (conectado por CDP), porque DataDome bloquea en
   el login al Chrome lanzado por Playwright.
 - Servidor sin pantalla: `sh deploy/docker/login_novnc.sh`, o exportar la
-  sesión en otra máquina (`exportar sesión`) e importarla (`importar sesión`).
+  sesión en otra máquina (`Exportar sesión`) e importarla (`Importar sesión`).
 - Bloqueo de IP por DataDome (la página entera es el muro; un marco de
   DataDome sobre el login es sesión caída, no bloqueo): Reuters sin tocar durante
   `reuters_bloqueo_pausa_horas` (24 por defecto). Un aviso. Reanudación
@@ -140,8 +156,8 @@ Navegador: Chrome, Edge, Brave o Chromium instalado. Incluido en macOS y Linux.
 Python 3.12.
 
 ```sh
-git clone https://github.com/jaimealekos/newsphotostalker.git
-cd newsphotostalker
+git clone https://github.com/jaimealekos/newsphotostalker.git entrelineas
+cd entrelineas
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m playwright install chromium
 cp config.example.yaml config.local.yaml
@@ -160,5 +176,8 @@ se configura, al webhook de avisos.
 
 [MIT](LICENSE).
 
-newsphotostalker no está afiliado a AP, Reuters, AFP ni Getty Images.
+Entrelíneas no está afiliado a AP, Reuters, AFP ni Getty Images.
 Las fotografías pertenecen a sus autores y agencias.
+
+Fotografías del logotipo (`app/static/logo-*.webp`, `app/static/negativos/`):
+© Jaime Alekos. Fuera de la licencia MIT.

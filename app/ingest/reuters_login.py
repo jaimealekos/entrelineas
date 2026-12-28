@@ -111,7 +111,7 @@ def en_docker() -> bool:
     Dentro no hay pantalla, así que el botón del panel no puede abrir ventana:
     el panel y los avisos tienen que mandar al login por noVNC.
     """
-    return os.environ.get("NEWSPHOTOSTALKER_DOCKER") == "1"
+    return os.environ.get("ENTRELINEAS_DOCKER") == "1"
 
 
 def instrucciones_login() -> str:
@@ -125,14 +125,13 @@ def instrucciones_login() -> str:
         from .reuters_asistido import enlace_panel  # aquí dentro: evita el ciclo con keepalive
 
         return (
-            f"Rehazla desde el panel: abre {enlace_panel(get_settings())}, pulsa el "
-            "botón de noVNC y resuelve el captcha; el programa hace el resto."
+            f"Inicio de sesión desde el panel: {enlace_panel(get_settings())} (botón "
+            "«Abrir noVNC» y resolución manual del captcha)."
         )
     return (
-        "Entra a mano una vez desde «ajustes → iniciar sesión en Reuters» "
-        "(login_reuters.bat / python -m scripts.login_reuters): se abre una "
-        "ventana del navegador, resuelves el acceso y la sesión queda guardada "
-        "en el perfil."
+        "Inicio de sesión manual en «Ajustes → Iniciar sesión en Reuters» "
+        "(login_reuters.bat / python -m scripts.login_reuters). La sesión queda "
+        "guardada en el perfil del navegador."
     )
 
 
@@ -153,15 +152,15 @@ def start_login() -> str:
     settings = get_settings()
     navegador = system_browser()
     if not navegador:
-        return _fail("no se ha encontrado Chrome ni Edge; instala uno para entrar en Reuters")
+        return _fail("no se ha encontrado Chrome ni Edge; se requiere uno de ellos para Reuters")
     binario = navegador[1]
     profile = _profile_dir(settings)
 
     # Solo se retiene el perfil el instante de arrancar el navegador, no durante
     # el login (que puede tardar). Si hay una búsqueda usándolo, se espera.
-    STATUS.set("waiting_lock", "esperando a que termine lo que esté en curso…")
+    STATUS.set("waiting_lock", "esperando a que termine la operación en curso…")
     if not _RUN_LOCK.acquire(timeout=LOCK_WAIT_SECONDS):
-        return _fail("hay una búsqueda en marcha; espera a que acabe e inténtalo otra vez")
+        return _fail("hay una búsqueda en curso; repetir la operación cuando termine")
     try:
         _cierra_navegador()  # por si quedó uno de un intento anterior
         # Y cualquier navegador que aún retenga el perfil (p. ej. de antes de un
@@ -190,9 +189,8 @@ def start_login() -> str:
 
     STATUS.set(
         "open",
-        "entra en Reuters en la ventana que se ha abierto (resuelve el CAPTCHA si aparece) "
-        "hasta ver tu panel, y luego CIERRA la ventana: la sesión se comprueba sola. "
-        "(Si lo prefieres, también puedes pulsar «he entrado, comprobar».)",
+        "navegador abierto: iniciar sesión en Reuters y cerrar la ventana. La sesión se "
+        "comprueba al cerrarla o con el botón «Comprobar sesión»",
     )
     _lanza_vigilante(proc)
     return STATUS.message
@@ -238,7 +236,7 @@ def _finish_login() -> str:
     # cierra el navegador del login: se hace bajo el lock para no matar por error
     # el navegador de una búsqueda legítima.
     if not _RUN_LOCK.acquire(timeout=LOCK_WAIT_SECONDS):
-        return _fail("hay una búsqueda en marcha; inténtalo en un minuto")
+        return _fail("hay una búsqueda en curso; repetir la operación cuando termine")
     try:
         _cierra_navegador()  # el que lanzamos, por su identificador
         matar_navegadores_del_perfil(profile)  # y cualquiera que aún tenga el perfil
@@ -256,10 +254,10 @@ def _finish_login() -> str:
         from .keepalive import marca_login_humano
 
         marca_login_humano(settings, via="login manual")
-        return _ok("sesión iniciada y guardada; las búsquedas ya no pedirán login")
+        return _ok("sesión iniciada y guardada")
     return _fail(
-        "no se detectó la sesión. Asegúrate de haber entrado del todo (hasta ver tu panel de "
-        "Reuters) y vuelve a intentarlo. Si DataDome te bloqueó, espera un rato."
+        "no se detectó la sesión. El inicio de sesión no se completó o DataDome rechazó el "
+        "acceso; repetir la operación más tarde"
     )
 
 

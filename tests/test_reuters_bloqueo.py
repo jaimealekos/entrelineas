@@ -186,7 +186,7 @@ def test_anota_abre_la_pausa_y_avisa_una_vez(tmp_path, avisos):
     assert set(dato) == {"desde", "hasta", "donde"} and dato["donde"] == "keep-alive"
     assert len(avisos) == 1
     asunto, cuerpo = avisos[0]
-    assert asunto == "[newsphotostalker] Reuters ha bloqueado la IP del servidor"
+    assert asunto == "[Entrelíneas] Reuters ha bloqueado la IP del servidor"
     assert "no es un captcha" in cuerpo.lower() and "keep-alive" in cuerpo
 
 
@@ -370,7 +370,7 @@ def test_open_con_pausa_activa_lanza_bloqueo_sin_abrir_el_navegador(tmp_path, mo
     ad = _adaptador(tmp_path, [])
     _escribe_pausa(tmp_path, horas_desde_ahora=5)
 
-    with pytest.raises(BloqueoIpError, match="espera hasta"):
+    with pytest.raises(BloqueoIpError, match="pausa hasta"):
         ad.open()
     assert abiertos == []
 
@@ -382,7 +382,7 @@ def test_open_con_pausa_activa_lanza_bloqueo_sin_abrir_el_navegador(tmp_path, mo
 def test_busqueda_que_ve_el_bloqueo_anota_y_lanza_bloqueo(tmp_path, avisos):
     ad = _adaptador(tmp_path, [_Marco(URL_BV)])
 
-    with pytest.raises(BloqueoIpError, match="espera hasta"):
+    with pytest.raises(BloqueoIpError, match="pausa hasta"):
         ad.search(kind="text", query="x", since=None, limit=1)
 
     assert reuters_bloqueo.activo(ad.settings) is not None
@@ -432,7 +432,7 @@ def test_run_con_pausa_activa_no_abre_el_navegador_y_no_avisa_de_agencia_caida(
 
     assert abiertos == []
     assert suelta.status == "error" and suelta.bloqueo_ip is True
-    assert "BloqueoIpError" in suelta.message and "espera hasta" in suelta.message
+    assert "BloqueoIpError" in suelta.message and "pausa hasta" in suelta.message
     assert caidas == []
 
 
@@ -506,7 +506,7 @@ def test_asistido_con_pausa_activa_no_arranca_nada(tmp_path, entorno_asistido):
 
     assert entorno_asistido.lanzados == []
     assert estado["activo"] is False
-    assert estado["mensaje"].startswith("Reuters ha bloqueado la IP; espera hasta ")
+    assert estado["mensaje"].startswith("Reuters ha bloqueado la IP; pausa hasta ")
 
 
 def test_asistido_que_ve_el_bloqueo_a_mitad_anota_y_acaba_enseguida(
@@ -520,7 +520,7 @@ def test_asistido_que_ve_el_bloqueo_a_mitad_anota_y_acaba_enseguida(
 
     estado = asistido.estado()
     assert estado["fase"] == "error"
-    assert estado["mensaje"].startswith("Reuters ha bloqueado la IP; espera hasta ")
+    assert estado["mensaje"].startswith("Reuters ha bloqueado la IP; pausa hasta ")
     assert adaptador.page.sondeos == 0                # sin esperar al límite
     assert adaptador.cerrado
     assert reuters_bloqueo.activo(settings) is not None

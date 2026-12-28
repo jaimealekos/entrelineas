@@ -1,145 +1,153 @@
 {% extends "base.html" %}
-{% block title %}ajustes · newsphotostalker{% endblock %}
+{% from "_iconos.html" import icono %}
+{% block title %}ajustes · entrelíneas{% endblock %}
 {% block content %}
+<div class="tb">
+  <h1>Ajustes</h1>
+  <form method="post" action="/logout" class="r"><button class="ch" title="Cerrar la sesión">Salir</button></form>
+</div>
 
-<div class="page-head"><h1>ajustes</h1></div>
-
+<div class="aj">
 <section class="stat-row">
-  <div class="stat-card"><div class="stat-num">{{ gstats.searches }}</div><div class="stat-lbl">búsquedas</div></div>
-  <div class="stat-card"><div class="stat-num">{{ gstats.enabled }}</div><div class="stat-lbl">activas</div></div>
-  <div class="stat-card"><div class="stat-num">{{ gstats.assets }}</div><div class="stat-lbl">fotos guardadas</div></div>
-  <div class="stat-card"><div class="stat-num">{{ gstats.total_mb }}</div><div class="stat-lbl">MB en disco</div></div>
+  <div class="stat-card"><div class="stat-num">{{ gstats.searches }}</div><div class="stat-lbl">Búsquedas</div></div>
+  <div class="stat-card"><div class="stat-num">{{ gstats.enabled }}</div><div class="stat-lbl">Activas</div></div>
+  <div class="stat-card"><div class="stat-num">{{ "{:,}".format(gstats.assets)|replace(",", ".") }}</div><div class="stat-lbl">Fotos guardadas</div></div>
+  <div class="stat-card"><div class="stat-num">{{ "{:,.0f}".format(gstats.total_mb)|replace(",", ".") }}</div><div class="stat-lbl">MB en disco</div></div>
 </section>
 
-<section class="form-card">
-  <h2 class="section-title">Refresco y visualización</h2>
-  <form method="post" action="/settings/global" class="global-form">
-    <label>Fotos por página en cada búsqueda
-      <input type="number" name="photos_per_page" min="1" max="500" value="{{ app_settings.photos_per_page }}">
-    </label>
-    <div class="refresh-line">
-      <span>Refrescar <strong>todas</strong> las búsquedas cada</span>
-      <input class="num-sm" type="number" name="refresh_every" min="1" value="{{ app_settings.refresh_every }}">
-      <select name="refresh_unit">
-        <option value="hours" {% if app_settings.refresh_unit == 'hours' %}selected{% endif %}>horas</option>
-        <option value="days" {% if app_settings.refresh_unit == 'days' %}selected{% endif %}>días</option>
-      </select>
-      <span>empezando a las</span>
-      <input class="num-sm" type="number" name="refresh_start_hour" min="0" max="23" value="{{ app_settings.refresh_start_hour }}">
-      <span>:</span>
-      <input class="num-sm" type="number" name="refresh_start_minute" min="0" max="59" value="{{ '%02d'|format(app_settings.refresh_start_minute) }}">
+<section class="aj-caja">
+  <h2>Refresco y visualización</h2>
+  <form method="post" action="/settings/global">
+    <div class="aj-op">
+      <label class="aj-et" for="photos_per_page">Fotos por página en cada búsqueda</label>
+      <div class="aj-co">
+        <input class="num" type="number" id="photos_per_page" name="photos_per_page" min="1" max="500" value="{{ app_settings.photos_per_page }}">
+      </div>
     </div>
-    <p class="muted small">Ahora: <strong>{{ app_settings.refresh_summary() }}</strong>. Todas las búsquedas
-      activas se actualizan juntas; puedes refrescar una al momento con el botón ↻ de cada búsqueda.
-      El mínimo es cada 24 horas (o 1 día).</p>
-    {% if aviso_msg %}<p class="small"><strong>{{ aviso_msg }}</strong></p>{% endif %}
-    <div class="form-actions">
+    <div class="aj-op">
+      <label class="aj-et" for="refresh_every">Refrescar todas las búsquedas cada</label>
+      <div class="aj-co">
+        <input class="num" type="number" id="refresh_every" name="refresh_every" min="1" value="{{ app_settings.refresh_every }}">
+        <select name="refresh_unit" aria-label="Unidad del intervalo">
+          <option value="hours" {% if app_settings.refresh_unit == 'hours' %}selected{% endif %}>horas</option>
+          <option value="days" {% if app_settings.refresh_unit == 'days' %}selected{% endif %}>días</option>
+        </select>
+        <span>desde las</span>
+        <input class="num" type="number" name="refresh_start_hour" min="0" max="23" aria-label="Hora de inicio" value="{{ app_settings.refresh_start_hour }}">
+        <span>:</span>
+        <input class="num" type="number" name="refresh_start_minute" min="0" max="59" aria-label="Minuto de inicio" value="{{ '%02d'|format(app_settings.refresh_start_minute) }}">
+      </div>
+      <p>Valor actual: <strong>{{ app_settings.refresh_summary() }}</strong>. Se aplica a todas las
+        búsquedas activas. Intervalo mínimo: 24 horas (1 día). Actualización individual: botón «Buscar novedades ahora» ({{ icono('actualizar') }}) de
+        cada búsqueda.</p>
+      {% if aviso_msg %}<p class="aj-aviso">{{ aviso_msg }}</p>{% endif %}
+    </div>
+    <div class="aj-pie">
       <button type="submit" class="btn btn-primary">Guardar ajustes</button>
+      <button type="submit" class="btn" form="refrescar-todas">{{ icono('actualizar') }} Actualizar todas ahora</button>
     </div>
   </form>
-  <form method="post" action="/refresh-now" class="inline" style="margin-top:8px">
-    <button class="btn btn-ghost">↻ Actualizar todas ahora</button>
-  </form>
+  <form method="post" action="/refresh-now" id="refrescar-todas" hidden></form>
 </section>
 
-<section class="form-card">
-  <h2 class="section-title">Tu cuenta</h2>
-  <form method="post" action="/account" class="user-form">
-    <input type="text" name="username" value="{{ user.username }}" required autocomplete="username">
-    <button class="btn btn-primary">Guardar nombre</button>
+<section class="aj-caja">
+  <h2>Cuenta de usuario</h2>
+  <form method="post" action="/account" class="aj-op">
+    <label class="aj-et" for="username">Nombre</label>
+    <div class="aj-co">
+      <input class="ancho" type="text" id="username" name="username" value="{{ user.username }}" required autocomplete="username">
+      <button class="btn btn-primary">Guardar nombre</button>
+    </div>
+    <p>Cuenta única de acceso al panel. El cambio de nombre se aplica en el siguiente inicio de sesión.</p>
   </form>
-  <p class="muted small">newsphotostalker es de un solo usuario: esta es la cuenta con la que entras
-  al panel. Si cambias el nombre, entra con el nuevo la próxima vez.</p>
-
-  <h3 class="section-title" id="contrasena">Cambiar la contraseña</h3>
-  {% if clave_msg %}<p class="err-msg">{{ clave_msg }}</p>{% endif %}
-  <form method="post" action="/account/password" class="user-form">
+  <form method="post" action="/account/password" class="aj-op" id="contrasena">
+    <h3 class="aj-et">Contraseña</h3>
+    {% if clave_msg %}<p class="aj-aviso">{{ clave_msg }}</p>{% endif %}
     {# Campo oculto con el usuario: ayuda a los gestores de contraseñas. #}
     <input type="text" name="username" value="{{ user.username }}" autocomplete="username" hidden>
-    <input type="password" name="actual" placeholder="contraseña actual" required autocomplete="current-password">
-    <input type="password" name="nueva" placeholder="contraseña nueva" required autocomplete="new-password">
-    <input type="password" name="repetida" placeholder="repite la nueva" required autocomplete="new-password">
-    <button class="btn btn-primary">Cambiar contraseña</button>
+    <div class="aj-co">
+      <input class="ancho" type="password" name="actual" placeholder="Actual" aria-label="Contraseña actual" required autocomplete="current-password">
+      <input class="ancho" type="password" name="nueva" placeholder="Nueva" aria-label="Contraseña nueva" required autocomplete="new-password">
+      <input class="ancho" type="password" name="repetida" placeholder="Repetir nueva" aria-label="Repetir contraseña nueva" required autocomplete="new-password">
+      <button class="btn btn-primary">Cambiar contraseña</button>
+    </div>
+    <p>El cambio de contraseña cierra todas las sesiones abiertas, incluida la actual.</p>
   </form>
-  <p class="muted small">Al cambiarla se cierran <strong>todas</strong> tus sesiones, en este y en
-  cualquier otro navegador, y tendrás que entrar de nuevo con la contraseña nueva.</p>
 </section>
 
-<section class="form-card">
-  <h2 class="section-title">Credenciales por agencia</h2>
-  <table class="searches">
+<section class="aj-caja">
+  <h2>Credenciales por agencia</h2>
+  <table>
     <thead><tr><th>Servicio</th><th>Habilitado</th><th>Login</th><th>Usuario</th></tr></thead>
     <tbody>
       <tr>
-        <td><span class="agency agency-ap">AP</span></td>
+        <td>AP</td>
         <td>{{ "sí" if creds.ap.enabled else "no" }}</td>
         <td>{{ "no requiere" if not creds.ap.has_login else "configurado" }}</td>
-        <td class="mono">{{ creds.ap.username or "—" }}</td>
+        <td>{{ creds.ap.username or "—" }}</td>
       </tr>
       <tr>
-        <td><span class="agency agency-reuters">REUTERS</span></td>
+        <td>Reuters</td>
         <td>{{ "sí" if creds.reuters.enabled else "no" }}</td>
-        {# Lo que cuenta es la SESIÓN del navegador, no que haya contraseña en la
-           config: el programa nunca la teclea (el login es manual, abajo). #}
-        <td>{{ "sesión guardada ✓" if reuters_profile else "falta — se inicia abajo" }}</td>
-        <td class="mono">{{ creds.reuters.username or "—" }}</td>
+        {# Lo que cuenta es la SESIÓN del navegador, no que haya contraseña en la config. #}
+        <td>{{ "sesión guardada" if reuters_profile else "no iniciada" }}</td>
+        <td>{{ creds.reuters.username or "—" }}</td>
       </tr>
       <tr>
-        <td><span class="agency agency-getty">GETTY / AFP</span></td>
+        <td>Getty / AFP</td>
         <td>{{ "sí" if creds.getty.enabled else "no" }}</td>
-        <td>{{ "configurado ✓" if creds.getty.has_login else "no requiere" }}</td>
-        <td class="mono">{{ creds.getty.username or "—" }}</td>
+        <td>{{ "configurado" if creds.getty.has_login else "no requiere" }}</td>
+        <td>{{ creds.getty.username or "—" }}</td>
       </tr>
     </tbody>
   </table>
-  <p class="muted small">AFP y Getty se descargan ambos a través del servicio de distribución de Getty.</p>
+  <p>El material de AFP se obtiene a través de Getty Images.</p>
+</section>
 
-  <h2 class="section-title" style="margin-top:22px">Sesión de Reuters</h2>
-  <p class="muted small">
-    Reuters es la única agencia que necesita tu cuenta. Entras <strong>a mano una vez</strong>:
-    se abre tu navegador normal en el login de Reuters, inicias sesión ahí (resuelve el CAPTCHA
-    si aparece) y <strong>cierras la ventana</strong>: al cerrarla, la sesión se comprueba y se
-    guarda sola. No hace falta escribir tu contraseña en ningún fichero, y a partir de ahí las
-    búsquedas corren sin abrir ninguna ventana. Si algún día caduca, vuelve a pulsar el botón.
-  </p>
-  <p class="muted small">
-    Se usa tu navegador tal cual, sin automatizar, a propósito: el muro anti-bot de Reuters
-    (DataDome) bloquea los navegadores automatizados. Si aun así te bloquea («acceso restringido
-    temporalmente»), suele ser cosa de la reputación de tu IP: espera un rato y reinténtalo.
-  </p>
-  <p class="muted small">
-    Navegador: <strong>{{ browser_name or "ninguno encontrado" }}</strong>{% if not browser_name %}
-    — instala <a href="https://www.google.com/chrome/" target="_blank" rel="noopener">Google Chrome</a>
-    (o Microsoft Edge) para poder usar Reuters{% endif %}.
-    Perfil guardado: <strong>{{ "sí" if reuters_profile else "todavía no" }}</strong>.
+<section class="aj-caja">
+  <h2>Sesión de Reuters</h2>
+  <div class="aj-op">
+    <h3 class="aj-et">Estado</h3>
+    <div class="aj-co">
+      <span>Navegador: <strong>{{ browser_name or "no encontrado" }}</strong>{% if not browser_name %}
+      (se requiere <a href="https://www.google.com/chrome/" target="_blank" rel="noopener">Google Chrome</a>
+      o Microsoft Edge){% endif %}.
+      Perfil guardado: <strong>{{ "sí" if reuters_profile else "no" }}</strong>.</span>
+    </div>
     {% if reuters_login.updated_at %}
-    <br>Último intento: <strong>{{ reuters_login.message }}</strong> ({{ reuters_login.updated_at|humanize }}).
+    <p>Último intento: <strong>{{ reuters_login.message }}</strong> ({{ reuters_login.updated_at|humanize }}).</p>
     {% endif %}
-  </p>
-  {% if en_docker %}
-  {# En un contenedor no hay pantalla: el botón no puede abrir ventana, así que
-     se da la orden que sí funciona, el login por noVNC. #}
-  <p class="muted small">
-    En Docker el botón no sirve: no hay pantalla. Abre
-    <a href="/reuters/asistido">el login asistido</a>: pulsa el botón de noVNC,
-    resuelve el captcha y el programa hace el resto. Vía de reserva, desde el
-    servidor y en la carpeta del programa: <code>sh deploy/docker/login_novnc.sh</code>
-  </p>
-  {% elif reuters_login.awaiting %}
-  {# Paso 2: el navegador está abierto. Al CERRARLO se comprueba solo; el botón es de respaldo. #}
-  <p class="muted small">Entra y <strong>cierra la ventana</strong>: la sesión se comprobará sola. ¿No se cierra del todo? Pulsa aquí.</p>
-  <form method="post" action="/reuters/login/check" class="inline">
-    <button class="btn btn-primary">✓ he entrado, comprobar</button>
-  </form>
-  <a href="/settings" class="btn btn-ghost">cancelar</a>
-  {% else %}
-  <form method="post" action="/reuters/login" class="inline">
-    <button class="btn {{ 'btn-ghost' if reuters_profile else 'btn-primary' }}"
-            {% if reuters_login.busy or not browser_name %}disabled{% endif %}>
-      {{ "comprobando…" if reuters_login.busy else "iniciar sesión en Reuters" }}
-    </button>
-  </form>
-  {% endif %}
+    <p>Reuters requiere una cuenta de usuario. La sesión iniciada se guarda en el perfil del navegador
+      y se utiliza en todas las búsquedas hasta su caducidad.</p>
+  </div>
+  <div class="aj-op">
+    <h3 class="aj-et">Inicio de sesión</h3>
+    {% if en_docker %}
+    {# En un contenedor no hay pantalla donde abrir el navegador: login por noVNC. #}
+    <div class="aj-co"><a href="/reuters/asistido" class="btn">Abrir el login asistido</a></div>
+    <p>Instalación en Docker: el inicio de sesión se realiza mediante noVNC. Procedimiento alternativo,
+      desde la carpeta del programa en el servidor: <code>sh deploy/docker/login_novnc.sh</code></p>
+    {% elif reuters_login.awaiting %}
+    {# Paso 2: el navegador está abierto. Al CERRARLO se comprueba solo; el botón es de respaldo. #}
+    <form method="post" action="/reuters/login/check" class="aj-co">
+      <button class="btn btn-primary">Comprobar sesión</button>
+      <a href="/settings" class="btn">Cancelar</a>
+    </form>
+    <p>Inicio de sesión en curso. La sesión se comprueba al cerrar la ventana del navegador o con el
+      botón «Comprobar sesión».</p>
+    {% else %}
+    <form method="post" action="/reuters/login" class="aj-co">
+      <button class="btn{% if not reuters_profile %} btn-primary{% endif %}"
+              {% if reuters_login.busy or not browser_name %}disabled{% endif %}>
+        {{ "Comprobando…" if reuters_login.busy else "Iniciar sesión en Reuters" }}
+      </button>
+    </form>
+    <p>Abre el navegador del sistema en la página de acceso. La sesión se comprueba y se guarda al
+      cerrar la ventana.</p>
+    {% endif %}
+    <p>El sistema antibot de Reuters (DataDome) puede rechazar el acceso con el mensaje «acceso
+      restringido temporalmente». En ese caso, repetir la operación más tarde.</p>
+  </div>
   {% if reuters_login.busy or (reuters_login.awaiting and reuters_login.vigente) %}
   {# Login en marcha: la página se refresca sola para enseñar el resultado sin
      recargar a mano. Con cuidado: ni en pestaña oculta, ni pisando lo que el
@@ -153,31 +161,28 @@
     }, 4000);
   </script>
   {% endif %}
-
-  <h2 class="section-title" style="margin-top:22px">Traer la sesión de otro equipo</h2>
-  <p class="muted small">
-    Si esto corre en un servidor <strong>sin pantalla</strong>, no hay dónde abrir la ventana
-    del login. Solución: inicia sesión en tu portátil, <strong>exporta</strong> la sesión ahí y
-    <strong>impórtala</strong> aquí. Viaja un fichero con las cookies ya descifradas, así que
-    funciona entre Windows, macOS y Linux indistintamente.
-  </p>
-  {% if sesion_msg %}<p class="small"><strong>{{ sesion_msg }}</strong></p>{% endif %}
-  <div class="head-actions">
-    <a href="/reuters/session/export" class="btn btn-ghost">⤓ exportar sesión</a>
-    <form method="post" action="/reuters/session/import" enctype="multipart/form-data" class="user-form">
-      <input type="file" name="sesion" accept=".json,application/json" required>
-      <button class="btn btn-ghost">⤒ importar sesión</button>
+  <div class="aj-op">
+    <h3 class="aj-et">Exportar e importar sesión</h3>
+    {% if sesion_msg %}<p class="aj-aviso">{{ sesion_msg }}</p>{% endif %}
+    <form method="post" action="/reuters/session/import" enctype="multipart/form-data" class="aj-co">
+      <a href="/reuters/session/export" class="btn">{{ icono('descargar') }} Exportar sesión</a>
+      <input class="ancho" type="file" name="sesion" accept=".json,application/json" aria-label="Fichero de sesión" required>
+      <button class="btn">{{ icono('subir') }} Importar sesión</button>
     </form>
+    <p>Transfiere la sesión de Reuters entre dos instalaciones; por ejemplo, de un equipo de escritorio
+      a un servidor sin pantalla. El fichero es compatible con Windows, macOS y Linux. Contiene las
+      cookies de la sesión sin cifrar.</p>
   </div>
 </section>
 
-<section class="form-card">
-  <h2 class="section-title">Dónde están tus cosas</h2>
-  <p class="muted small">
-    Las fotos, la base de datos y la sesión del navegador viven en
-    <span class="mono">{{ data_dir }}</span>. Para llevarte todo a otro ordenador, copia esa
-    carpeta junto al programa.
-  </p>
+<section class="aj-caja">
+  <h2>Ubicación de los datos</h2>
+  <div class="aj-op">
+    <h3 class="aj-et">Carpeta de datos{% if en_docker %} (ruta dentro del contenedor){% endif %}</h3>
+    <div class="aj-co"><code>{{ data_dir }}</code></div>
+    <p>Contiene la base de datos, las fotografías y el perfil del navegador. Para trasladar la
+      instalación a otro equipo, copiar esta carpeta junto con el programa.</p>
+  </div>
 </section>
-
+</div>
 {% endblock %}

@@ -1,68 +1,95 @@
 {% extends "base.html" %}
-{% block title %}{{ asset.title or asset.external_id }} · newsphotostalker{% endblock %}
+{% from "_iconos.html" import icono %}
+{% block title %}{{ asset.title or asset.external_id }} · entrelíneas{% endblock %}
 {% block content %}
-
-<div class="page-head">
-  <a href="/searches/{{ asset.search_id }}" class="btn btn-ghost">← Volver a la búsqueda</a>
-  <div class="head-actions">
-    {% if prev_id %}<a href="/asset/{{ prev_id }}" class="btn btn-ghost">← Anterior</a>
-    {% else %}<span class="btn btn-ghost btn-disabled">← Anterior</span>{% endif %}
-    {% if next_id %}<a href="/asset/{{ next_id }}" class="btn btn-ghost">Siguiente →</a>
-    {% else %}<span class="btn btn-ghost btn-disabled">Siguiente →</span>{% endif %}
-  </div>
-</div>
-
-<div class="asset-detail">
-  {# Se muestra a 1024 como las de AP; un clic la lleva a su tamaño real (las
-     de Getty/AFP se guardan a 2048). #}
-  <div class="asset-image">
-    {% if asset.preview_path %}
-    <img id="asset-img" src="/media/{{ asset.preview_path }}" alt="{{ asset.title or '' }}"
-         title="Clic para ver a tamaño completo">
-    <div class="zoom-hint muted small" id="zoom-hint"></div>
-    {% else %}
-    <div class="noimg big">sin imagen</div>
-    {% endif %}
-  </div>
-
-  <aside class="asset-meta">
-    <span class="agency agency-{{ asset.agency }}">{{ asset.agency|upper }}</span>
-    <h1>{{ asset.title or "Sin título" }}</h1>
-    <p class="caption">{{ asset.caption or "" }}</p>
-
-    <dl>
-      {% set busqueda = url_del_fotografo(asset.agency, asset.photographer) %}
-      <dt>Fotógrafo</dt>
-      <dd>
-        {% if busqueda %}
-        <a class="autor" href="{{ busqueda }}" target="_blank" rel="noopener noreferrer"
-           title="Ver el trabajo de {{ asset.photographer }} en {{ asset.agency|upper }}"
-           >{{ asset.photographer }} ↗</a>
-        {% else %}
-        {{ asset.photographer or "—" }}
-        {% endif %}
-      </dd>
-      <dt>Crédito</dt><dd>{{ asset.credit or "—" }}</dd>
-      <dt>Fecha de captura</dt><dd>{{ asset.captured_at|ymd }}</dd>
-      <dt>ID de la agencia</dt><dd class="mono">{{ asset.external_id }}</dd>
-      <dt>Descargada</dt><dd>{{ asset.downloaded_at|humanize }}</dd>
-      <dt>Tamaño</dt><dd>{{ (asset.file_bytes / 1024)|round(0)|int }} KB</dd>
-      {% if asset.keywords %}
-      <dt>Palabras clave</dt>
-      <dd>{% for k in asset.keywords %}<span class="tag">{{ k }}</span>{% endfor %}</dd>
+{% set busqueda_fotografo = url_del_fotografo(asset.agency, asset.photographer) %}
+<div class="ft">
+  <section class="vi">
+    {% set pie_texto = asset.caption or asset.title or "" %}
+    {% set pie_credito = (asset.photographer ~ " / " if asset.photographer else "") ~ (asset.agency|upper) %}
+    <nav class="fm" aria-label="Acciones de la foto">
+      <a class="ch" id="volver" href="/searches/{{ search.id }}" title="Volver a la página anterior">{{ icono('flecha-izq') }} Volver</a>
+      {% if next_new_id %}
+      <a class="ch fm-nueva" id="siguiente-nueva" href="/asset/{{ next_new_id }}">Siguiente nueva · {{ destacadas|length }}</a>
       {% endif %}
-    </dl>
+      <span class="fm-hueco"></span>
+      <button type="button" class="ch" id="copiar-pie" aria-live="polite" data-pie="{{ pie_texto }}
+{{ pie_credito }}">Copiar pie</button>
+      {% if asset.preview_path %}
+      <a class="ch" id="descargar" href="/media/{{ asset.preview_path }}" download="{{ asset.agency }}-{{ asset.external_id }}.jpg">Descargar</a>
+      {% endif %}
+      {% if asset.detail_url %}
+      <a class="ch" href="{{ asset.detail_url }}" target="_blank" rel="noopener">Ver en la agencia {{ icono('fuera') }}</a>
+      {% endif %}
+    </nav>
+    <div class="vi-foto">
+      {% if asset.preview_path %}
+      {# Se muestra a 1024 como las de AP; un clic la lleva a su tamaño real (las
+         de Getty/AFP se guardan a 2048). #}
+      <img id="asset-img"{% if sin_ver %} class="sin-ver"{% endif %} src="/media/{{ asset.preview_path }}" alt="{{ asset.title or '' }}"
+           title="Clic para ver a tamaño completo">
+      {% else %}
+      <div class="noimg big">sin imagen</div>
+      {% endif %}
+      {% if prev_id %}<a class="fl" href="/asset/{{ prev_id }}" rel="prev" aria-label="Anterior"></a>{% endif %}
+      {% if next_id %}<a class="fl d" href="/asset/{{ next_id }}" rel="next" aria-label="Siguiente"></a>{% endif %}
+    </div>
+    <div class="no">
+      <div class="no-texto">
+        <h1>{{ asset.title or "Sin título" }}</h1>
+        <p class="caption">{{ asset.caption or "" }}</p>
+        <div class="no-acciones">
+          <div class="zoom-hint" id="zoom-hint"></div>
+        </div>
+        <details class="raw">
+          <summary>Más datos</summary>
+          <dl>
+            <dt>Crédito</dt><dd>{{ asset.credit or "—" }}</dd>
+            <dt>ID de la agencia</dt><dd class="mono">{{ asset.external_id }}</dd>
+            <dt>Tamaño</dt><dd>{{ (asset.file_bytes / 1024)|round(0)|int }} KB</dd>
+            {% if asset.keywords %}
+            <dt>Palabras clave</dt>
+            <dd>{% for k in asset.keywords %}<span class="tag">{{ k }}</span>{% endfor %}</dd>
+            {% endif %}
+          </dl>
+          {% if asset.raw_metadata %}
+          <pre>{{ asset.raw_metadata | tojson(indent=2) }}</pre>
+          {% endif %}
+        </details>
+      </div>
+      <span class="no-ficha">
+        {% if busqueda_fotografo %}<a href="{{ busqueda_fotografo }}" target="_blank" rel="noopener noreferrer"
+           title="Ver el trabajo de {{ asset.photographer }} en {{ asset.agency|upper }}">{{ asset.photographer }} {{ icono('fuera') }}</a>{% else %}{{ asset.photographer or "—" }}{% endif %} / {{ asset.agency|upper }}<br>
+        {{ asset.captured_at|dia_corto }}<br>
+        bajada {{ asset.downloaded_at|dia_corto }}
+      </span>
+    </div>
+  </section>
 
-    {% if asset.detail_url %}
-    <a href="{{ asset.detail_url }}" target="_blank" rel="noopener" class="btn btn-ghost">Ver en la agencia ↗</a>
-    {% endif %}
-
-    {% if asset.raw_metadata %}
-    <details class="raw">
-      <summary>Metadatos en bruto</summary>
-      <pre>{{ asset.raw_metadata | tojson(indent=2) }}</pre>
-    </details>
-    {% endif %}
+  <aside class="lat">
+    <h2><a href="/searches/{{ search.id }}" data-volver>{{ search.name }}</a></h2>
+    <nav class="tira" aria-label="Fotos de la búsqueda">
+      <div class="tira-cabecera">
+        {{ posicion }} / {{ strip|length }}
+        {% if destacadas %}<span class="tira-nuevas"> · {{ destacadas|length }} {{ 'nueva' if destacadas|length == 1 else 'nuevas' }}</span>{% endif %}
+      </div>
+      <div class="tira-lista" id="tira" data-search="{{ search.id }}">
+        {% for a in strip %}
+        {% if loop.changed(a.fecha.date()) %}
+        <div class="tira-dia">{{ a.fecha|fecha_larga }}</div>
+        {% endif %}
+        {% set es_nueva = a.id in destacadas %}
+        {% set es_actual = a.id == asset.id %}
+        <a href="/asset/{{ a.id }}"{% if es_nueva %} class="nueva"{% elif es_actual %} class="actual"{% endif %}{% if es_actual %} aria-current="true"{% else %} tabindex="-1"{% endif %} title="{{ a.title or '' }}{% if es_nueva %} · nueva{% endif %}">
+          {% if a.thumbnail_path %}
+          <img loading="lazy" decoding="async" src="/mini/{{ a.id }}/240" alt="">
+          {% else %}
+          <div class="noimg">sin imagen</div>
+          {% endif %}
+        </a>
+        {% endfor %}
+      </div>
+    </nav>
   </aside>
 </div>
 {% endblock %}

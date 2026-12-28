@@ -1,8 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Actividad · newsphotostalker{% endblock %}
+{% block title %}Actividad · entrelíneas{% endblock %}
 {% block content %}
-
-<div class="page-head">
+<div class="tb">
   <h1>Actividad</h1>
 </div>
 
@@ -18,7 +17,6 @@
   {% endfor %}
 </div>
 {% else %}
-<p class="empty">Sin ejecuciones registradas todavía.</p>
+<p class="empty">No hay ejecuciones registradas.</p>
 {% endif %}
-
 {% endblock %}

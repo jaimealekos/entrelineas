@@ -230,7 +230,7 @@ def test_con_el_captcha_siempre_a_la_vista_no_teclea_y_caduca(tmp_path, entorno)
     assert pagina.teclas == []
     estado = asistido.estado()
     assert estado["fase"] == "caducado"
-    assert "vuelve a abrir el enlace" in estado["mensaje"]
+    assert "abrir de nuevo el enlace" in estado["mensaje"]
     assert entorno.paradas_vnc == 1
     assert entorno.adaptador.cerrado
     assert entorno.avisos == []
@@ -533,7 +533,7 @@ def test_si_un_proceso_de_vnc_muere_al_nacer_se_paran_todos(monkeypatch):
 def test_instrucciones_login_en_docker_da_el_enlace_del_panel(monkeypatch):
     from app.ingest import reuters_login as rl
 
-    monkeypatch.setenv("NEWSPHOTOSTALKER_DOCKER", "1")
+    monkeypatch.setenv("ENTRELINEAS_DOCKER", "1")
     monkeypatch.setattr(rl, "get_settings", lambda: SimpleNamespace(panel_url="http://servidor.ejemplo:8000/"))
     assert "http://servidor.ejemplo:8000/reuters/asistido" in rl.instrucciones_login()
 
@@ -625,7 +625,7 @@ def test_get_de_la_pagina_no_arranca_nada(panel, monkeypatch):
     respuesta = panel.reuters_asistido_page(request=_peticion(), user=_usuario())
 
     assert respuesta.status_code == 200
-    assert "login asistido" in respuesta.body.decode()
+    assert "Login asistido" in respuesta.body.decode()
     assert "Abrir noVNC" not in respuesta.body.decode()
     assert arranques == []
     assert asistido.estado()["fase"] == "inactivo"

@@ -209,7 +209,7 @@ def _config_path() -> Path:
 
 
 FIRST_RUN_CONFIG = """\
-# newsphotostalker — configuración local.
+# Entrelíneas — configuración local.
 # Se creó sola en el primer arranque; edítala y reinicia el programa.
 # Tus fotos y tu base de datos están en la carpeta data/, aquí al lado.
 
@@ -224,7 +224,7 @@ agencies:
   ap:      {enabled: true}
   getty:   {enabled: true}
   # Reuters SÍ necesita tu cuenta, pero NO se escribe aquí: entra desde
-  # «ajustes → iniciar sesión en Reuters», que abre una ventana del navegador y
+  # «Ajustes → Iniciar sesión en Reuters», que abre una ventana del navegador y
   # deja la sesión guardada. El programa nunca teclea tu contraseña.
   reuters: {enabled: true, username: null, password: null}
 

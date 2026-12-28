@@ -1,14 +1,17 @@
 <p align="right"><b>English</b> · <a href="README.es.md">Español</a></p>
 
-# newsphotostalker
+# entrelíneas
 
-Monitor for press agency photographers. AP, Reuters, AFP, Getty.
-Version 1.4.0. MIT licence. Windows, macOS, Linux.
+<p align="center"><strong><!-- SINOPSIS_PROGRAMA -->Monitor for press agency photographers: AP, Reuters, AFP and Getty<!-- /SINOPSIS_PROGRAMA --></strong></p>
+
+<p align="center"><!-- DESARROLLO_PROGRAMA -->Searches the four agencies on a schedule, by photographer or&nbsp;by&nbsp;text.<br>Downloads the new photos with caption, byline, credit and date,<br>and archives them on&nbsp;the&nbsp;computer. Shows them on one home page,<br>grouped by story, and marks the ones not&nbsp;yet&nbsp;seen.<!-- /DESARROLLO_PROGRAMA --></p>
+
+Version 1.5.0. MIT licence. Windows, macOS, Linux.
 
 [Releases](../../releases) · [Manual (Spanish)](MANUAL.md)
 
 <p align="center">
-  <img src="docs/screenshots/01-dashboard.png" alt="Panel" width="860">
+  <img src="docs/screenshots/01-dashboard.png" alt="Home page" width="860">
 </p>
 
 ## Purpose
@@ -23,8 +26,19 @@ machine.
 - Search by photographer or by text, per agency.
 - Global refresh on a schedule (minimum interval: 24 h) or on demand.
   Random advance of up to `refresh_jitter_minutes` (default 20).
-- New-image flag per search. Cleared on opening that search only.
+- Home page with the new photos of every search, grouped by story.
+- Archive by day and month, with an agency filter.
+- New-image flag per search. Cleared on opening that search, or once all its new
+  photos have been scrolled through on the home page: each one counts as seen
+  when fully in view after the first scroll.
 - Per-search results calendar: days of the month with photos, and how many.
+- Month column on each search page: highlights the month in view while scrolling.
+- Left/right arrow keys on a photo page: previous/next photo of its search.
+  New photos get a dashed red outline the first time they are opened.
+- Action bar above the open photo: back to the page it was opened from, next
+  new photo, copy caption, download and view at the agency.
+- Thumbnail strip beside the open photo with its whole search. New photos get a
+  red frame until opened.
 - Groups. Drag-and-drop ordering. Group feed: all images of the group's
   searches, newest first.
 - Backfill: retrieval of older images up to the retention limit.
@@ -69,9 +83,9 @@ Python, Playwright and dependencies are included.
 
 | System  | Launch                       |
 |---------|------------------------------|
-| Windows | `newsphotostalker.bat`       |
-| macOS   | `newsphotostalker.app`       |
-| Linux   | `./newsphotostalker`         |
+| Windows | `entrelineas.bat`       |
+| macOS   | `entrelineas.app`       |
+| Linux   | `./entrelineas`         |
 
 Linux, installation script:
 
@@ -87,8 +101,8 @@ Data directory: `data/`, beside the launcher. Contains database, images,
 browser profile, key and log. Backup of `data/` is a full backup. The
 directory must be writable: do not unpack into `C:\Program Files`.
 
-Log: `data/newsphotostalker.log`. Rotation at 10 MB, 5 files kept. Also under
-Docker. Windows: `newsphotostalker (consola).bat` runs with a visible console.
+Log: `data/entrelineas.log`. Rotation at 10 MB, 5 files kept. Also under
+Docker. Windows: `entrelineas (consola).bat` runs with a visible console.
 
 Panel language: Spanish.
 
@@ -99,20 +113,20 @@ System Settings → Privacy & Security → Open Anyway. Alternative, from the
 program directory:
 
 ```sh
-xattr -dr com.apple.quarantine . && ./newsphotostalker
+xattr -dr com.apple.quarantine . && ./entrelineas
 ```
 
 ### Server
 
 ```sh
-newsphotostalker --host 0.0.0.0 --sin-navegador
+entrelineas --host 0.0.0.0 --sin-navegador
 ```
 
 Docker: `docker-compose.yml` in the repository root.
 
 ## Reuters session
 
-Manual sign-in, once: `ajustes → iniciar sesión en Reuters`. A browser window
+Manual sign-in, once: `Ajustes → Iniciar sesión en Reuters`. A browser window
 opens. On close, the session is verified and stored in `data/browser/`.
 Searches run headless thereafter.
 
@@ -126,8 +140,8 @@ Searches run headless thereafter.
   It opens Chrome without Playwright (over CDP), because DataDome blocks
   Playwright-launched Chrome at sign-in.
 - Server without display: `sh deploy/docker/login_novnc.sh`, or export the
-  session on another machine (`exportar sesión`) and import it
-  (`importar sesión`).
+  session on another machine (`Exportar sesión`) and import it
+  (`Importar sesión`).
 - IP block by DataDome (whole page replaced; a DataDome frame over the login
   form is a dropped session, not a block): Reuters untouched for `reuters_bloqueo_pausa_horas`
   (default 24). One alert. Automatic resumption.
@@ -139,8 +153,8 @@ Browser: installed Chrome, Edge, Brave or Chromium. Bundled on macOS and Linux.
 Python 3.12.
 
 ```sh
-git clone https://github.com/jaimealekos/newsphotostalker.git
-cd newsphotostalker
+git clone https://github.com/jaimealekos/newsphotostalker.git entrelineas
+cd entrelineas
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m playwright install chromium
 cp config.example.yaml config.local.yaml
@@ -159,5 +173,8 @@ configured, the alert webhook.
 
 [MIT](LICENSE).
 
-newsphotostalker is not affiliated with AP, Reuters, AFP or Getty Images.
+Entrelíneas is not affiliated with AP, Reuters, AFP or Getty Images.
 Photographs belong to their authors and agencies.
+
+Logo photographs (`app/static/logo-*.webp`, `app/static/negativos/`): © Jaime
+Alekos. Not covered by the MIT licence.

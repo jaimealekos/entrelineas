@@ -4,11 +4,11 @@
 #   2) docker compose up -d --build
 #   3) Login de Reuters (servidor sin pantalla): ver deploy/README.md
 services:
-  newsphotostalker:
+  entrelineas:
     build:
       context: .
       dockerfile: deploy/docker/Dockerfile
-    image: newsphotostalker:latest
+    image: entrelineas:latest
     init: true
     restart: unless-stopped
     environment:
@@ -31,7 +31,7 @@ services:
   tunnel:
     profiles: ["tunnel"]
     build: deploy/tunnel
-    image: newsphotostalker-tunnel:latest
+    image: entrelineas-tunnel:latest
     init: true
     restart: unless-stopped
     env_file: ./tunnel/tunnel.env

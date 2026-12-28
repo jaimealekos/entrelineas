@@ -13,7 +13,7 @@ import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-NOMBRE = "newsphotostalker.log"
+NOMBRE = "entrelineas.log"
 # Tamaño de cada fichero antes de rotar y ficheros viejos que se guardan: unos
 # 60 MB en total, semanas de historia al ritmo habitual (keep-alive horario
 # y un lote al día).

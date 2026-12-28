@@ -144,7 +144,7 @@ class ReutersAdapter(LiveAdapter):
         # email+contraseña contra el muro DataDome— se repetía desde cada búsqueda.
         # El único que lo intenta es el keep-alive (reuters_autologin, si está
         # activo), una vez por caída. Si no, la sesión se establece a mano desde
-        # «ajustes → iniciar sesión en Reuters» (login_reuters.bat /
+        # «Ajustes → Iniciar sesión en Reuters» (login_reuters.bat /
         # python -m scripts.login_reuters). Sin sesión viva, la búsqueda falla
         # limpiamente.
         from .reuters_login import instrucciones_login  # aquí dentro: ciclo de imports

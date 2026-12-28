@@ -1,18 +1,18 @@
 #!/usr/bin/env sh
-# Instalador de newsphotostalker para Linux y macOS.
+# Instalador de Entrelíneas para Linux y macOS.
 #
 #     curl -fsSL https://raw.githubusercontent.com/jaimealekos/newsphotostalker/main/install.sh | sh
 #
 # Baja el paquete de la última versión, lo deja en ~/.local/share y crea el
-# mandato `newsphotostalker` en ~/.local/bin. No pide permisos de root, no toca
+# mandato `entrelineas` en ~/.local/bin. No pide permisos de root, no toca
 # nada del sistema y no necesita Python: el programa lo trae dentro.
 #
 # Para desinstalar: borra esas dos cosas.
-#     rm -rf ~/.local/share/newsphotostalker ~/.local/bin/newsphotostalker
+#     rm -rf ~/.local/share/entrelineas ~/.local/bin/entrelineas
 set -eu
 
 REPO="jaimealekos/newsphotostalker"
-DESTINO="${HOME}/.local/share/newsphotostalker"
+DESTINO="${HOME}/.local/share/entrelineas"
 BIN="${HOME}/.local/bin"
 
 case "$(uname -s)" in
@@ -39,8 +39,8 @@ echo "Instalando en ${DESTINO}..."
 rm -rf "${DESTINO}"
 mkdir -p "${DESTINO}" "${BIN}"
 unzip -q "${TEMPORAL}/paquete.zip" -d "${TEMPORAL}/extraido"
-mv "${TEMPORAL}/extraido/newsphotostalker" "${DESTINO}/app"
-chmod +x "${DESTINO}/app/newsphotostalker"
+mv "${TEMPORAL}/extraido/entrelineas" "${DESTINO}/app"
+chmod +x "${DESTINO}/app/entrelineas"
 
 # macOS marca en cuarentena lo descargado y se niega a abrirlo; el programa no
 # va firmado, así que se le quita la marca aquí y el usuario no se topa con ello.
@@ -50,11 +50,11 @@ fi
 
 # Los datos viven junto al ejecutable (dentro de app/data), así que el lanzador
 # entra ahí antes de arrancar: si un día mueves la carpeta, se lleva todo.
-cat > "${BIN}/newsphotostalker" <<LANZADOR
+cat > "${BIN}/entrelineas" <<LANZADOR
 #!/usr/bin/env sh
-cd "${DESTINO}/app" && exec ./newsphotostalker "\$@"
+cd "${DESTINO}/app" && exec ./entrelineas "\$@"
 LANZADOR
-chmod +x "${BIN}/newsphotostalker"
+chmod +x "${BIN}/entrelineas"
 
 # El Chromium que viaja dentro necesita unas cuantas bibliotecas del sistema que
 # un servidor pelado no trae. Se comprueba aquí para que no se descubra el día
@@ -74,11 +74,11 @@ if [ "${SISTEMA}" = linux ]; then
 fi
 
 echo
-echo "Listo. Arráncalo con:"
-echo "    newsphotostalker"
+echo "Arráncalo con:"
+echo "    entrelineas"
 echo
 echo "  En un servidor sin pantalla:"
-echo "    newsphotostalker --host 0.0.0.0 --sin-navegador"
+echo "    entrelineas --host 0.0.0.0 --sin-navegador"
 echo
 echo "  Entra con  admin / admin  y cámbialo en ajustes."
 echo "  Tus fotos y tu base de datos quedan en ${DESTINO}/app/data"

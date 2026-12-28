@@ -22,7 +22,7 @@ se vieron.
   (`desde`, `hasta`, `donde`) con escritura atómica en UTF-8. Devuelve True si
   abre una pausa nueva, o False si ya había una activa (no la alarga). Al abrir
   una pausa nueva manda un aviso suelto (`alerts.informa`) con el asunto
-  «[newsphotostalker] Reuters ha bloqueado la IP del servidor». El cuerpo dice
+  «[Entrelíneas] Reuters ha bloqueado la IP del servidor». El cuerpo dice
   que no es un captcha, que no hay que hacer nada, hasta cuándo dura la pausa y
   que al acabar el keep-alive vuelve a mirar solo.
 - `activo(settings) -> datetime | None`: el `hasta` si la pausa sigue vigente,
@@ -41,7 +41,7 @@ se vieron.
   dejado de funcionar» (ya avisó `anota`). Si una búsqueda ve el bloqueo,
   `anota` y lanza `BloqueoIpError`.
 - **Login asistido** (`reuters_asistido.py`): con pausa activa, `arranca` no
-  lanza nada y el estado dice «Reuters ha bloqueado la IP; espera hasta <hora>».
+  lanza nada y el estado dice «Reuters ha bloqueado la IP; pausa hasta <hora>».
   Si el flujo ve el bloqueo mientras sondea, `anota` y termina enseguida (sin
   esperar al límite) con ese mismo mensaje. El bloqueo NO se trata como captcha.
 - **Login automático**: no hace falta tocarlo; solo lo llama el keep-alive, que

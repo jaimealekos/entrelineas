@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""Empaquetado de newsphotostalker para macOS y Linux (PyInstaller, onedir).
+"""Empaquetado de Entrelíneas para macOS y Linux (PyInstaller, onedir).
 
 Windows NO usa esto: sale como versión portable (Python embebido + .bat), que
 build.py monta aparte. Aquí solo se compilan macOS y Linux.
@@ -13,10 +13,10 @@ Se genera una CARPETA, no un fichero único, a propósito:
 * y sobre todo, en onefile `__file__` apunta a una carpeta temporal que Windows
   borra al salir: los datos del usuario no pueden vivir ahí.
 
-El usuario descomprime el .zip y hace doble clic en newsphotostalker.exe. Sus
+El usuario descomprime el .zip y hace doble clic en entrelineas.exe. Sus
 fotos, su base de datos y su config.local.yaml se crean AL LADO del .exe.
 
-    python -m PyInstaller newsphotostalker.spec --noconfirm
+    python -m PyInstaller entrelineas.spec --noconfirm
 """
 
 import os
@@ -84,7 +84,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="newsphotostalker",
+    name="entrelineas",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -92,7 +92,7 @@ exe = EXE(
     # CON consola, y es deliberado: la ventana ES el programa. Ahí se ve el log
     # y cerrarla detiene el servidor, sin necesidad de icono de bandeja.
     console=True,
-    icon="assets/newsphotostalker.ico",
+    icon="assets/entrelineas.ico",
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
@@ -107,5 +107,5 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name="newsphotostalker",
+    name="entrelineas",
 )

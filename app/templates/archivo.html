@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_fotos.html" import filas, chips %}
+{% block title %}Archivo · entrelíneas{% endblock %}
+{% block content %}
+<div class="tb">
+  <h1>Archivo</h1>
+  <p>todas las búsquedas, por día</p>
+  <div class="r">
+    {{ chips(agencias, agencia, "/archivo" ~ ("?mes=" ~ mes if mes else "")) }}
+  </div>
+</div>
+
+{% set max_n = meses|map('last')|max if meses else 1 %}
+<div class="ar">
+  <div class="ar-fotos">
+    {% for d in dias %}
+    <div class="rp">
+      <b>{{ d.dia|fecha_larga }}</b>
+      <span>{{ d.busquedas[:4]|join(', ') }}</span>
+      <span>{{ d.fotos|length }}</span>
+    </div>
+    {{ filas(d.fotos, 112) }}
+    {% endfor %}
+    {% if not dias %}
+    <p class="empty">No hay fotos en este mes.</p>
+    {% endif %}
+  </div>
+  <nav class="es" aria-label="Meses">
+    {% set ns = namespace(anio="") %}
+    {% for m, n in meses %}
+    {% if m[:4] != ns.anio %}
+    <span class="es-anio">{{ m[:4] }}</span>
+    {% set ns.anio = m[:4] %}
+    {% endif %}
+    <a class="{% if m == mes %}on{% endif %}"
+       href="/archivo?mes={{ m }}{% if agencia %}&agencia={{ agencia|urlencode }}{% endif %}"
+       style="--h:{{ (n / max_n * 100)|round(1) }}%">
+      {{ m|mes_corto }}<span>{{ n }}</span>
+    </a>
+    {% endfor %}
+  </nav>
+</div>
+{% endblock %}

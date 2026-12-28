@@ -21,7 +21,7 @@ from .live_base import BloqueoIpError
 
 log = logging.getLogger("reuters_bloqueo")
 
-ASUNTO_AVISO = "[newsphotostalker] Reuters ha bloqueado la IP del servidor"
+ASUNTO_AVISO = "[Entrelíneas] Reuters ha bloqueado la IP del servidor"
 
 #: Ante un fichero ilegible no se sabe cuándo acaba la pausa: se da por activa
 #: este tiempo desde su última modificación (ante la duda, no se toca Reuters).
@@ -42,10 +42,10 @@ def _hora_local(momento: datetime) -> str:
 
 
 def frase_pausa(hasta: datetime | None) -> str:
-    """«Reuters ha bloqueado la IP; espera hasta <hora>», para errores y estado."""
+    """«Reuters ha bloqueado la IP; pausa hasta <hora>», para errores y estado."""
     if hasta is None:
-        return "Reuters ha bloqueado la IP; no se pudo anotar la pausa (mira el log)"
-    return f"Reuters ha bloqueado la IP; espera hasta {_hora_local(hasta)}"
+        return "Reuters ha bloqueado la IP; no se pudo anotar la pausa (detalle en el log)"
+    return f"Reuters ha bloqueado la IP; pausa hasta {_hora_local(hasta)}"
 
 
 def _lee_hasta(ruta: Path) -> datetime:

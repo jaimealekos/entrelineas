@@ -1,6 +1,6 @@
-# newsphotostalker — Manual
+# entrelíneas — Manual
 
-Versión 1.4.0. Resumen en [README](README.es.md).
+Versión 1.5.0. Resumen en [README](README.es.md).
 
 ## Índice
 
@@ -26,10 +26,10 @@ Versión 1.4.0. Resumen en [README](README.es.md).
 ### Paquete
 
 Descomprimir el paquete de la [release](../../releases). Sin instalador. Python
-y Playwright incluidos. Windows: `newsphotostalker.bat`. Sin ventana: el
+y Playwright incluidos. Windows: `entrelineas.bat`. Sin ventana: el
 programa reside en el icono junto al reloj (abrir panel, salir).
 
-`newsphotostalker (consola).bat`: mismo arranque con consola visible.
+`entrelineas (consola).bat`: mismo arranque con consola visible.
 
 Ficheros creados en el primer arranque:
 
@@ -39,7 +39,7 @@ Ficheros creados en el primer arranque:
 | `data/app.db` | base: búsquedas, fotos indexadas, cuenta |
 | `data/media/` | imágenes, por agencia y búsqueda |
 | `data/browser/` | perfil de navegador, sesión de Reuters |
-| `data/newsphotostalker.log` | registro |
+| `data/entrelineas.log` | registro |
 
 Copia de seguridad o traslado: copiar la carpeta. Requiere permiso de
 escritura; no descomprimir en `C:\Archivos de programa`.
@@ -75,22 +75,59 @@ uvicorn app.main:app          # http://127.0.0.1:8000
 Windows: `arrancar_servidor.bat` (servidor + navegador; cerrar la ventana
 detiene el servidor).
 
-Usuario inicial: `admin` / `admin`. Cambio en `ajustes → tu cuenta`.
+Usuario inicial: `admin` / `admin`. Cambio en `Ajustes → Cuenta de usuario`.
 
 ## 3. Panel
 
-- Portada: lista de búsquedas. Por fila: luz de novedades (verde: fotos nuevas
-  desde la última apertura de esa búsqueda; gris: ninguna; ⏸: pausada), fecha
-  de la última novedad, agencia, acciones (↻ ejecutar, ✎ editar).
+Menú lateral en todas las páginas: el título (abre Novedades; animado al pasar el puntero), Búsquedas, Archivo, Ajustes, Acerca de y
+las búsquedas por grupos, cada una con su cuenta de fotos nuevas (en rojo) o la
+fecha de la última. Un nombre que no cabe se desvanece por el borde: arrastrarlo
+hacia los lados enseña el resto. La banda de cada grupo lo pliega o despliega (el
+navegador lo recuerda) y, plegada, suma sus fotos nuevas; su nombre abre las fotos
+del grupo. «Sin grupo» solo sale si tiene búsquedas. `Salir` (cerrar sesión) está en
+Ajustes. ⚠: la última pasada falló. Hasta 900 px de ancho se pliega
+tras el botón `Menú`.
+
+- Novedades (portada): fotos llegadas desde la última visita a su búsqueda y sin
+  abrir, agrupadas por reportaje (misma búsqueda, día y titular). Una foto que
+  sale en varias búsquedas aparece una vez. Filtro por agencia. Desde el primer
+  desplazamiento, cada foto que se ve entera queda vista y las cuentas del menú
+  bajan al momento; las vistas dejan de salir al recargar. Sin desplazar, no se
+  marca nada. `Marcar todo como visto` vacía la página. Sin novedades: las
+  últimas fotos.
+- Archivo: todas las fotos por días, un mes por página, con los meses al lado.
+  Filtro por agencia.
+- Búsquedas: lista con luz de novedades (roja: fotos nuevas desde la última
+  apertura de esa búsqueda; gris: ninguna; ⏸: pausada), fecha de la última
+  novedad, agencia y acciones (calendario, buscar ahora, editar, borrar).
 - Calendario de resultados: icono junto a la luz de cada búsqueda. Abre el mes
   actual; los días con fotos llevan una barra roja bajo el número y, al pasar
   el ratón, cuántas son. Las flechas `‹`/`›` cambian de mes.
-- Vista de búsqueda: galería paginada con pie, autor, crédito y fecha. Al pie
+- Vista de búsqueda: galería paginada, por días, con los meses al lado. Al pie
   de la última página: ⤓ Rellenar histórico.
-- `ajustes`: refresco global, fotos por página, cuenta, sesión de Reuters.
+  En la columna de meses, el destacado es el que está a la vista; cambia al
+  desplazarse.
+- Ficha de foto: las teclas `←` y `→`, o pulsar el borde izquierdo o derecho de la foto, recorren
+  las fotos de su búsqueda en el orden de la galería (también si se abrió desde
+  el feed de un grupo). Una foto nueva sale rodeada de una línea roja
+  discontinua la primera vez que se abre; al volver a ella, ya no.
+- Barra de acciones encima de la foto: «Volver» a la página de origen, en el punto en que
+  se dejó (la portada con fotos nuevas se abre desde arriba), «Siguiente nueva» mientras queden fotos nuevas en la búsqueda,
+  «Copiar pie» con el pie, el fotógrafo y la agencia, «Descargar» y «Ver en la agencia»
+  según haya imagen o enlace. La foto vertical se ajusta entera a la ventana y un clic
+  la amplía a tamaño real.
+- Tira de miniaturas a la derecha de la ficha, con toda la búsqueda, separada
+  por días (los mismos del calendario de resultados): marco azul
+  en la foto abierta, rojo en las nuevas (se quita al abrirlas) y cuenta de las
+  que faltan. Hasta 900 px de ancho va debajo de la foto. Con
+  la foto a tamaño real se oculta.
+- `Ajustes`: refresco global, fotos por página, cuenta, sesión de Reuters.
+- `Acerca de`: versión, créditos, repositorio y fotografías del logotipo
+  (en negativo; en positivo al pasar el puntero).
 
 Luz de novedades: marca de «visto» por búsqueda, en la base. Se apaga al abrir
-esa búsqueda; la portada no apaga nada. Independiente del navegador.
+esa búsqueda, con `Marcar todo como visto` o al ver en Novedades todas sus fotos
+nuevas. Independiente del navegador.
 
 Columna «última novedad»: fecha de la foto más reciente; solo con la luz
 encendida. Al pasar el ratón: fecha de entrada en el panel.
@@ -100,17 +137,21 @@ encendida. Al pasar el ratón: fecha de entrada en el panel.
 Toda búsqueda pertenece a un grupo. Sin grupo asignado: «Sin grupo» (destino
 de las nuevas y de las huérfanas).
 
-Edición: botón `Grupos y orden`.
+Se gestionan en Búsquedas:
 
-- Arrastrar una fila la coloca; soltarla bajo otro rótulo la cambia de grupo.
-- Arrastrar un rótulo mueve el grupo entero.
-- `+ Grupo`: grupo nuevo; nombre en el propio campo.
-- `✕`: elimina el grupo. Sus búsquedas pasan a «Sin grupo»; no se borran.
-- Guardado inmediato al soltar o escribir («Guardado ✓»).
-- `✓ Hecho`: fin de la edición.
+- Añadir: formulario de arriba, con tipo, agencia y grupo. La búsqueda nueva
+  queda al final del grupo elegido.
+- Mover: arrastrar por el asa de puntos de la izquierda, dentro del grupo o a
+  otro. El asa de la cabecera mueve el grupo entero. Con teclado: foco en el
+  asa y flechas arriba y abajo. `Escape` anula el arrastre.
+- Renombrar un grupo: escribir sobre su nombre.
+- Editar una búsqueda: lápiz; se abre en la propia fila.
+- Borrar: papelera. Al quitar un grupo, sus búsquedas pasan a «Sin grupo»; no
+  se borran. Al borrar una búsqueda se borran también sus fotos.
+- Grupo nuevo: campo del final de la lista.
 
-Cambio de grupo también desde `✎ Editar`, campo *Grupo*. Grupos y orden se
-guardan en la cuenta. Sin autorrefresco durante la edición.
+El orden y los nombres de grupo se guardan al momento («Guardado»), en la
+cuenta. Sin autorrefresco mientras se usa la página.
 
 Feed de grupo: pulsar el nombre del grupo. Todas las fotos de sus búsquedas, de
 la más nueva a la más antigua. Cabecera con enlaces a cada búsqueda. No apaga
@@ -122,7 +163,7 @@ título».
 
 ## 5. Búsquedas
 
-`+ Nueva búsqueda`. Campos:
+`+` en la línea `Búsquedas` del menú lateral. Campos:
 
 | Campo | Valor |
 |---|---|
@@ -157,7 +198,7 @@ defecto; ver deploy/README.md). Mínimo: 24 h. Un intervalo menor se rechaza en 
 panel; uno menor guardado en la base se sustituye por 24 h, con nota en el
 registro.
 
-- ↻ en portada o vista: una búsqueda.
+- ↻ en Búsquedas o `Actualizar ahora` en su vista: una búsqueda.
 - `Actualizar todas ahora` en ajustes: lote completo. No altera el siguiente
   disparo programado.
 
@@ -227,7 +268,7 @@ La purga borra ficheros y registros.
 Reuters Connect exige sesión y está tras DataDome. Navegador real con perfil
 propio de la aplicación. Entrada manual, una vez:
 
-- Panel: `ajustes → sesión de Reuters → iniciar sesión en Reuters`.
+- Panel: `Ajustes → Sesión de Reuters → Iniciar sesión en Reuters`.
 - Línea de órdenes: `python -m scripts.login_reuters` (Windows:
   `login_reuters.bat`).
 
@@ -287,8 +328,8 @@ Entrar en Reuters por esa dirección; pulsar Intro en la terminal. Comprobación
 guardado automáticos. El servicio se reanuda al salir (también con error o
 Ctrl+C).
 
-Sin Docker ni pantalla: entrar en otra máquina, `exportar sesión`; en el
-servidor, `importar sesión`. Fichero portable entre Windows, macOS y Linux.
+Sin Docker ni pantalla: entrar en otra máquina, `Exportar sesión`; en el
+servidor, `Importar sesión`. Fichero portable entre Windows, macOS y Linux.
 
 ### Bloqueo de IP
 
@@ -343,11 +384,11 @@ firma, da 403.
 Retención por espacio: una foto de Getty ocupa ~1 MB (antes ~50 KB).
 
 Ficha: imagen a resolución real, nunca ampliada. Reducida si no cabe; clic para
-tamaño nativo.
+tamaño nativo, centrada en el visor si es menor que él.
 
 ## 13. Cuenta
 
-Un solo usuario. `ajustes → tu cuenta`: nombre y contraseña. Contraseñas con
+Un solo usuario. `Ajustes → Cuenta de usuario`: nombre y contraseña. Contraseñas con
 PBKDF2. Sesión por cookie firmada, opción «recordar».
 
 Cambio de contraseña: actual y nueva dos veces. Cierra todas las sesiones del
@@ -399,6 +440,8 @@ app/
   retention.py  purga por tiempo / espacio
   scheduler.py  refresco global (APScheduler), ejecución manual, histórico
   services.py   lógica del panel
+  novedades.py  portada, archivo y menú lateral
+  miniaturas.py miniaturas reducidas (240 y 640 px), creadas al pedirlas
   alerts.py     avisos por flanco
   registro.py   registro en data/, rotativo
   main.py       aplicación FastAPI (panel, actividad, ajustes, API JSON)

@@ -1,6 +1,6 @@
 # Despliegue
 
-Tres formas de correr newsphotostalker.
+Tres formas de correr Entrelíneas.
 
 ## 1. Windows, a demanda
 
@@ -52,13 +52,13 @@ consola: son normales dentro de un contenedor y no afectan al login.
 <summary>Alternativa: construirlo y lanzarlo a mano</summary>
 
 ```bash
-docker build -t newsphotostalker     -f deploy/docker/Dockerfile .
-docker build -t newsphotostalker-vnc -f deploy/docker/Dockerfile.vnc deploy/docker
+docker build -t entrelineas     -f deploy/docker/Dockerfile .
+docker build -t entrelineas-vnc -f deploy/docker/Dockerfile.vnc deploy/docker
 docker compose stop
 docker run --rm -it --init --shm-size=1g -p 6080:6080 \
   -v "$PWD/data":/srv/app/data \
   -v "$PWD/config.local.yaml":/srv/app/config.local.yaml:ro \
-  newsphotostalker-vnc
+  entrelineas-vnc
 docker compose start
 ```
 
@@ -117,7 +117,7 @@ defecto. Para otra, `TZ` en el entorno del compose, p. ej. en un
 
 ```yaml
 services:
-  newsphotostalker:
+  entrelineas:
     environment:
       TZ: Europe/Madrid
 ```
@@ -141,7 +141,7 @@ por él.
 
 Plantillas en este directorio:
 
-- `newsphotostalker.service` — servicio systemd (el motor escucha en un socket
+- `entrelineas.service` — servicio systemd (el motor escucha en un socket
   unix; ajusta usuario y rutas).
 - `nginx.conf.example` — nginx como único expuesto: sirve `/static` y `/media`
   desde disco y pasa lo dinámico al socket.

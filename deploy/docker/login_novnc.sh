@@ -32,12 +32,12 @@ if [ ! -f config.local.yaml ]; then
 fi
 
 # 1. La imagen noVNC se construye SOBRE la normal, así que primero se pone al
-#    día la base (newsphotostalker:latest) y luego la de noVNC (Xvfb + x11vnc +
+#    día la base (entrelineas:latest) y luego la de noVNC (Xvfb + x11vnc +
 #    noVNC).
 echo "construyendo la imagen base…"
 docker compose build
 echo "construyendo la imagen noVNC…"
-docker build -t newsphotostalker-vnc -f deploy/docker/Dockerfile.vnc deploy/docker
+docker build -t entrelineas-vnc -f deploy/docker/Dockerfile.vnc deploy/docker
 
 # 2. Una sola instancia de navegador puede usar el perfil: se para el servicio
 #    mientras dure el login.
@@ -61,4 +61,4 @@ echo
 docker run --rm -it --init --shm-size=1g -p "$PUERTO":6080 \
   -v "$PWD/data":/srv/app/data \
   -v "$PWD/config.local.yaml":/srv/app/config.local.yaml:ro \
-  newsphotostalker-vnc
+  entrelineas-vnc

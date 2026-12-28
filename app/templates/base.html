@@ -1,31 +1,86 @@
 <!DOCTYPE html>
+{% from "_iconos.html" import icono -%}
+{% from "_logo.html" import logo, logo_fijo -%}
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}newsphotostalker{% endblock %}</title>
+  <title>{% block title %}entrelíneas{% endblock %}</title>
   <link rel="stylesheet" href="/static/styles.css?v={{ static_version('styles.css') }}">
-  <link rel="icon" href="/static/icono.png">
+  <link rel="stylesheet" href="/static/logo.css?v={{ static_version('logo.css') }}">
+  <link rel="icon" type="image/svg+xml" href="/static/icono_peq.svg">
+  <link rel="alternate icon" type="image/png" href="/static/icono.png">
 </head>
-<body>
-  <header class="topbar">
-    {% if user %}
-    <nav class="mainnav">
-      <a href="/" class="{% if request.url.path == '/' %}active{% endif %}">newsphotostalker</a>
-      <a href="/settings" class="{% if request.url.path == '/settings' %}active{% endif %}">ajustes</a>
-    </nav>
-    <div class="topbar-user">
-      <span class="topbar-date">{{ hoy }}</span>
-      <span class="muted small">{{ user.username }}</span>
-      <form method="post" action="/logout" class="inline">
-        <button class="icon-btn" title="Salir">⏻</button>
-      </form>
+<body class="{% block body_class %}{% endblock %}">
+{% set ruta = request.url.path if request and request.url else '' %}
+{% set actual_search = search.id if (search is defined and search and (ruta.startswith('/searches/') or ruta.startswith('/asset/'))) else none %}
+{% set en_grupo = grupo.id if (grupo is defined and grupo and ruta.startswith('/groups/')) else none %}
+{% set en_busquedas = ruta.startswith('/busquedas') %}
+{% set en_ajustes = ruta.startswith('/settings') or ruta.startswith('/reuters/asistido') %}
+{% if user %}
+{# Nombres propios: un `total` aquí pisaría el de la página, que lleva su paginación. #}
+{% set lateral_total = lateral.total if lateral is defined else 0 %}
+<header class="barra-movil">
+  <a class="barra-logo" href="/">{{ logo_fijo() }}</a>
+  <button type="button" class="menu-btn" aria-expanded="false" aria-controls="lateral">Menú</button>
+</header>
+<div class="m">
+  <aside class="sb" id="lateral" aria-label="Navegación">
+    <a class="logo lg-zona" href="/" title="Novedades"{% if ruta == '/' %} aria-current="page"{% endif %}>
+      {{ logo('lateral') }}
+    </a>
+
+    <div class="k-fila">
+      <a class="k{% if en_busquedas %} on{% endif %}" href="/busquedas"{% if en_busquedas %} aria-current="page"{% endif %}>
+        <span class="p">Búsquedas</span>
+      </a>
+      <a class="nueva" href="/busquedas?alta=1" title="Nueva búsqueda" aria-label="Nueva búsqueda"></a>
     </div>
+    <a class="k{% if ruta == '/archivo' %} on{% endif %}" href="/archivo"{% if ruta == '/archivo' %} aria-current="page"{% endif %}>
+      <span class="p">Archivo</span>
+      <small>{{ "{:,}".format(lateral_total)|replace(",", ".") }}</small>
+    </a>
+    <a class="k{% if en_ajustes %} on{% endif %}" href="/settings"{% if en_ajustes %} aria-current="page"{% endif %}>
+      <span class="p">Ajustes</span>
+    </a>
+    <a class="k{% if ruta == '/acerca' %} on{% endif %}" href="/acerca"{% if ruta == '/acerca' %} aria-current="page"{% endif %}>
+      <span class="p">Acerca de</span>
+    </a>
+
+    {% if lateral is defined %}
+    {% for g in lateral.grupos %}
+    {% set grupo_nuevas = g.filas|sum(attribute='nuevas') %}
+    <details class="bloque" data-grupo="{{ g.id }}" open>
+    <summary class="banda" title="Plegar o desplegar">
+      <a class="g{% if en_grupo == g.id %} on{% endif %}" href="/groups/{{ g.id }}" title="Ver las fotos del grupo"{% if en_grupo == g.id %} aria-current="page"{% endif %}>{{ g.titulo }}</a>
+      {% if grupo_nuevas > 0 %}<span class="q">{{ grupo_nuevas }}</span>{% endif %}
+      <small title="Búsquedas del grupo">{{ g.filas|length }}</small>
+    </summary>
+    {% for fila in g.filas %}
+    <a class="k{% if actual_search == fila.id %} on{% endif %}{% if not fila.enabled %} pausada{% endif %}"
+       href="/searches/{{ fila.id }}" data-busqueda="{{ fila.id }}"{% if actual_search == fila.id %} aria-current="page"{% endif %}>
+      <span class="k-nombre" title="{{ fila.name }}">{{ fila.name }}</span>
+      {% if fila.running %}<span class="working" title="buscando novedades…" aria-label="buscando"></span>{% endif %}
+      {% if fila.error %}<span class="err-ico" role="img" aria-label="{{ fila.error }}" title="{{ fila.error }}">{{ icono('aviso') }}</span>{% endif %}
+      {% if fila.nuevas > 0 %}<span class="q">{{ fila.nuevas }}</span>{% else %}<small>{{ fila.ultima|dia_corto if fila.ultima else '–' }}</small>{% endif %}
+    </a>
+    {% endfor %}
+    </details>
+    {% endfor %}
     {% endif %}
-  </header>
-  <main class="container">
-    {% block content %}{% endblock %}
+  </aside>
+  <main class="ct">
+{% else %}
+<main class="ct login-ct">
+{% endif %}
+{% block content %}{% endblock %}
+{% if user %}
   </main>
-  <script src="/static/app.js?v={{ static_version('app.js') }}"></script>
+</div>
+{% else %}
+</main>
+{% endif %}
+<script src="/static/app.js?v={{ static_version('app.js') }}"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

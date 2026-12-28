@@ -1,9 +1,9 @@
-# Imagen Docker de newsphotostalker para un servidor.
+# Imagen Docker de entrelineas para un servidor.
 # Base de Playwright (trae Xvfb y las dependencias del navegador) + Google Chrome
 # real (mejor huella para Reuters/DataDome que el Chromium de Playwright).
 #
 # Construir desde la RAÍZ del repo:
-#   docker build -t newsphotostalker -f deploy/docker/Dockerfile .
+#   docker build -t entrelineas -f deploy/docker/Dockerfile .
 # O con docker compose (ver docker-compose.yml en la raíz).
 FROM mcr.microsoft.com/playwright/python:v1.49.1-noble
 
@@ -21,7 +21,7 @@ RUN apt-get update \
 # Marca de que corremos en un contenedor: sin pantalla, el panel cambia el botón
 # del login de Reuters por la orden de noVNC (ver app/ingest/reuters_login.py).
 # La imagen noVNC hereda esta variable, así que su login sigue funcionando.
-ENV NEWSPHOTOSTALKER_DOCKER=1
+ENV ENTRELINEAS_DOCKER=1
 
 WORKDIR /srv/app
 COPY requirements.txt .

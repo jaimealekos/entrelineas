@@ -302,7 +302,7 @@ def _flujo(settings) -> None:
         _pone(ARRANCANDO, "esperando a que el navegador esté libre…")
         con_lock = _RUN_LOCK.acquire(timeout=ESPERA_LOCK_S)
         if not con_lock:
-            final = (ERROR, "hay una búsqueda en marcha; vuelve a abrir el enlace en un minuto")
+            final = (ERROR, "hay una búsqueda en curso; abrir de nuevo el enlace cuando termine")
             return
         limite = _ahora() + minutos * 60
         _pone(
@@ -316,15 +316,15 @@ def _flujo(settings) -> None:
         _pone(ARRANCANDO, "abriendo Reuters…", vnc_listo=True)
         if _sesion_asistida(settings, cred, limite):
             _exito(settings, edad)
-            final = (OK, "sesión de Reuters rehecha; las búsquedas siguen")
+            final = (OK, "sesión de Reuters iniciada y guardada")
         else:
-            final = (CADUCADO, f"caducado tras {minutos} min; vuelve a abrir el enlace")
+            final = (CADUCADO, f"caducado tras {minutos} min; abrir de nuevo el enlace")
     except BloqueoIpError as exc:  # visto a mitad: la pausa ya está anotada
         final = (ERROR, str(exc))
     except Exception as exc:  # noqa: BLE001 - el flujo nunca tumba el servidor
         detalle = _limpia(f"{type(exc).__name__}: {exc}", cred, clave_vnc)
         log.error("login asistido de Reuters falló: %s", detalle)
-        final = (ERROR, f"{detalle}; vuelve a abrir el enlace")
+        final = (ERROR, f"{detalle}; abrir de nuevo el enlace")
     finally:
         _para_vnc(vnc)
         with _CERROJO:
@@ -359,7 +359,7 @@ def _conduce(settings, adapter, cred, limite: float) -> bool:
         if adapter.bloqueo_ip():  # no es un captcha: nadie lo pasa, se acaba ya
             raise reuters_bloqueo.error_por_bloqueo(settings, "login asistido")
         if reuters_autologin._hay_captcha(adapter):
-            _pone(CAPTCHA, "resuelve el captcha en la ventana de noVNC")
+            _pone(CAPTCHA, "captcha pendiente de resolver en la ventana de noVNC")
         else:
             _avanza(settings, adapter, cred, pasos)
         page.wait_for_timeout(SONDEO_MS)
@@ -394,9 +394,9 @@ def _avanza(settings, adapter, cred, pasos: _Pasos) -> None:
     if not pasos.clave_cerrada and page.query_selector(SEL_CLAVE):
         pasos.clave_cerrada = True
         if not _puede_teclear_clave(settings, cred):
-            _pone(MANUAL, "teclea tu contraseña en la ventana de noVNC")
+            _pone(MANUAL, "introducir la contraseña en la ventana de noVNC")
             return
-        _pone(TRABAJANDO, "contraseña enviada; si no entra, tecléala tú en noVNC")
+        _pone(TRABAJANDO, "contraseña enviada; si no se acepta, introducirla en la ventana de noVNC")
         page.fill(SEL_CLAVE, cred.password)
         page.press(SEL_CLAVE, "Enter")
 
@@ -421,7 +421,7 @@ def _exito(settings, edad: float | None) -> None:
     log.warning("login asistido: sesión de Reuters rehecha")
     alerts.informa(
         settings,
-        "[newsphotostalker] sesión de Reuters rehecha",
+        "[Entrelíneas] sesión de Reuters rehecha",
         f"La sesión aguantó {edad:.1f} días; se ha rehecho con el login asistido."
         if edad is not None
         else "Se ha rehecho la sesión de Reuters con el login asistido.",

@@ -1,4 +1,4 @@
-"""FastAPI application: newsphotostalker 1.1 — panel + API, un solo usuario.
+"""FastAPI application: Entrelíneas 1.1 — panel + API, un solo usuario.
 
 En producción no se expone directamente: corre detrás de nginx en un socket
 unix (ver ``deploy/``). nginx sirve ``/static`` y ``/media`` como ficheros y
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from urllib.parse import quote
 
@@ -17,12 +17,13 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Upload
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
-from . import auth, enlaces, registro, scheduler, services
+from . import __version__
+from . import auth, enlaces, miniaturas, novedades, registro, scheduler, services
 from .config import BUNDLE_DIR, get_settings
 from .database import get_db, init_db
-from .models import Asset, Search, User
+from .models import GRUPO_POR_DEFECTO, Asset, Search, User
 
 # El registro, aquí y no solo en run.py: un despliegue con Docker arranca
 # `uvicorn app.main:app` directamente, sin pasar por run.py, y uvicorn configura
@@ -80,7 +81,7 @@ async def lifespan(app: FastAPI):
     scheduler.shutdown()
 
 
-app = FastAPI(title="newsphotostalker", lifespan=lifespan)
+app = FastAPI(title="entrelíneas", lifespan=lifespan)
 
 settings = get_settings()
 app.mount(
@@ -125,6 +126,27 @@ def _own_search(db: Session, search_id: int, user: User) -> Search | None:
     return search
 
 
+# Mayor id que admite SQLite: uno más grande revienta la consulta.
+MAX_ID = 2**63 - 1
+
+
+def _id_entero(valor) -> int | None:
+    """El id que trae la dirección o el formulario; ``None`` si no puede serlo."""
+    try:
+        numero = int(str(valor or "").strip())
+    except ValueError:
+        return None
+    return numero if 0 < numero <= MAX_ID else None
+
+
+def _grupo_valido(db: Session, valor, user: User) -> str:
+    """El id de un grupo del usuario, como texto; si no, ``""``."""
+    group_id = _id_entero(valor)
+    if group_id is None or not services.own_group(db, group_id, user.id):
+        return ""
+    return str(group_id)
+
+
 # --- template helpers -----------------------------------------------------
 def _humanize_dt(value: datetime | None) -> str:
     if value is None:
@@ -143,13 +165,6 @@ def _humanize_dt(value: datetime | None) -> str:
 
 
 _MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
-_DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
-
-
-def _dateline() -> str:
-    """Fecha de la cabecera, al estilo del encabezado de un despacho."""
-    hoy = datetime.now()
-    return f"{_DIAS[hoy.weekday()]} {hoy.day} {_MESES[hoy.month - 1]} {hoy.year}"
 
 
 def _short_dt(value: datetime | None) -> str:
@@ -164,9 +179,65 @@ def _short_dt(value: datetime | None) -> str:
     return f"{stamp}, {value:%H:%M}"
 
 
+_MESES_LARGOS = [
+    "enero", "febrero", "marzo", "abril", "mayo", "junio",
+    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+]
+_DIAS_LARGOS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+
+def _long_date(value: datetime | date) -> str:
+    """«lunes 21 de diciembre de 2026», con el día tal cual está en la base (UTC)."""
+    return (
+        f"{_DIAS_LARGOS[value.weekday()]} {value.day} de "
+        f"{_MESES_LARGOS[value.month - 1]} de {value.year}"
+    )
+
+
+def _partes_mes(valor: str) -> tuple[int, int] | None:
+    """(año, mes) de un ``"2026-12"`` válido, o None si está mal formado."""
+    if not isinstance(valor, str) or len(valor) != 7 or valor[4] != "-":
+        return None
+    anio, mes = valor[:4], valor[5:]
+    if not (valor.isascii() and anio.isdigit() and mes.isdigit()):
+        return None
+    numero_anio, numero_mes = int(anio), int(mes)
+    if not (1 <= numero_anio <= 9999 and 1 <= numero_mes <= 12):
+        return None
+    return numero_anio, numero_mes
+
+
+def _mes_largo(valor: str) -> str:
+    partes = _partes_mes(valor)
+    if partes is None:
+        return str(valor)
+    anio, mes = partes
+    return f"{_MESES_LARGOS[mes - 1]} de {anio}"
+
+
+def _mes_corto(valor: str) -> str:
+    partes = _partes_mes(valor)
+    if partes is None:
+        return str(valor)
+    return _MESES[partes[1] - 1]
+
+
+def _dia_corto(value: datetime | date | None) -> str:
+    """«21 dic», con el año si no es el actual; acepta date y datetime."""
+    if value is None:
+        return "—"
+    texto = f"{value.day} {_MESES[value.month - 1]}"
+    if value.year != datetime.now(timezone.utc).year:
+        texto += f" {value.year}"
+    return texto
+
+
 templates.env.filters["humanize"] = _humanize_dt
+templates.env.filters["fecha_larga"] = _long_date
+templates.env.filters["mes_largo"] = _mes_largo
+templates.env.filters["mes_corto"] = _mes_corto
+templates.env.filters["dia_corto"] = _dia_corto
 templates.env.filters["corta"] = _short_dt
-templates.env.filters["ymd"] = lambda v: v.strftime("%Y-%m-%d") if v else "—"
 templates.env.globals["settings"] = settings
 
 
@@ -176,10 +247,15 @@ def _ctx(request: Request, **kwargs) -> dict:
         "agency_choices": services.AGENCY_CHOICES,
         "kind_choices": services.KIND_CHOICES,
         "retention_choices": services.RETENTION_CHOICES,
-        "hoy": _dateline(),
         "user": None,
     }
     base.update(kwargs)
+    user = base.get("user")
+    if user is not None:
+        db = object_session(user)
+        if db is not None:
+            mapa = novedades.fronteras(db, user.id, _lee_fronteras(request))
+            base["lateral"] = novedades.lateral(db, user.id, mapa)
     return base
 
 
@@ -230,37 +306,217 @@ def logout():
     return response
 
 
-# --- panel ------------------------------------------------------------------
-# La luz de novedades es de cada búsqueda y vive en la base de datos
-# (``Search.seen_at``), no en una cookie del navegador: abrir una búsqueda apaga
-# solo la suya y el estado sobrevive a cambiar de navegador o borrar cookies.
+# --- mesa de luz: novedades y archivo --------------------------------------
 @app.get("/", response_class=HTMLResponse)
-def dashboard(
+def novedades_page(
     request: Request,
     db: Session = Depends(get_db),
     user: User = Depends(require_user),
-    edit: int | None = None,
-    order: int = 0,
+    agencia: str = "",
+    order: str | None = None,
+    edit: str | None = None,
 ):
+    if order is not None or edit is not None:
+        return RedirectResponse(f"/busquedas?{request.url.query}", status_code=303)
+
+    hasta = datetime.now(timezone.utc).isoformat()
+    agencias_disponibles = novedades.agencias(db, user.id)
+    filtro = agencia if agencia in agencias_disponibles else ""
+    mapa = novedades.fronteras(db, user.id, _lee_fronteras(request))
+    nuevas = novedades.fotos_nuevas(db, user.id, mapa, filtro)
+    miniaturas.asegura_medidas(db, nuevas)
+    if nuevas:
+        reportajes = novedades.reportajes(nuevas)
+        dias = []
+    else:
+        ultimas = novedades.ultimas(db, user.id, filtro)
+        miniaturas.asegura_medidas(db, ultimas)
+        reportajes = []
+        dias = novedades.por_dias(ultimas)
     return templates.TemplateResponse(
-        "dashboard.html",
+        "novedades.html",
         _ctx(
             request,
-            blocks=services.panel_blocks(db, user.id),
-            all_groups=services.user_groups(db, user.id),
-            edit_id=edit,
-            order_mode=bool(order),
+            reportajes=reportajes,
+            n_nuevas=len(nuevas),
+            dias=dias,
+            agencias=agencias_disponibles,
+            agencia=filtro,
+            hasta=hasta,
             user=user,
         ),
     )
 
 
-@app.get("/searches/new", response_class=HTMLResponse)
-def new_search_form(request: Request, user: User = Depends(require_user)):
-    return templates.TemplateResponse(
-        "search_form.html",
-        _ctx(request, search=None, default_cadence=settings.default_cadence_minutes, user=user),
+@app.post("/novedades/vistas")
+def novedades_vistas(
+    db: Session = Depends(get_db),
+    user: User = Depends(require_user),
+    hasta: str = Form(""),
+):
+    try:
+        cuando = datetime.fromisoformat(hasta)
+    except (TypeError, ValueError):
+        raise HTTPException(400, "fecha de vistas inválida") from None
+    if cuando.tzinfo is None:
+        cuando = cuando.replace(tzinfo=timezone.utc)
+    cuando = cuando.astimezone(timezone.utc)
+    if cuando > datetime.now(timezone.utc):
+        raise HTTPException(400, "la fecha de vistas está en el futuro")
+    novedades.marcar_todo_visto(db, user.id, cuando)
+    respuesta = RedirectResponse("/", status_code=303)
+    respuesta.delete_cookie(COOKIE_FRONTERAS, path="/")
+    return respuesta
+
+
+@app.post("/novedades/fotos-vistas")
+def novedades_fotos_vistas(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_user),
+    ids: list[int] = Form([]),
+):
+    fronteras = novedades.fronteras(db, user.id, _lee_fronteras(request))
+    if ids:
+        novedades.marcar_fotos_vistas(db, user.id, ids, fronteras)
+    lateral = novedades.lateral(db, user.id, fronteras)
+    return JSONResponse(
+        {
+            "nuevas": lateral.nuevas,
+            "busquedas": {
+                str(fila.id): {
+                    "nuevas": fila.nuevas,
+                    "ultima": _dia_corto(fila.ultima) if fila.ultima else "–",
+                }
+                for grupo in lateral.grupos
+                for fila in grupo.filas
+            },
+        }
     )
+
+
+@app.get("/archivo", response_class=HTMLResponse)
+def archivo(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_user),
+    mes: str = "",
+    agencia: str = "",
+):
+    agencias_disponibles = novedades.agencias(db, user.id)
+    filtro = agencia if agencia in agencias_disponibles else ""
+    lista_meses = novedades.meses(db, user.id, filtro)
+    if mes:
+        if _partes_mes(mes) is None:
+            raise HTTPException(400, "mes inválido")
+        elegido = mes
+    else:
+        elegido = lista_meses[0][0] if lista_meses else None
+    if elegido:
+        anio, numero = _partes_mes(elegido)
+        mapa = novedades.fronteras(db, user.id, _lee_fronteras(request))
+        fotos = novedades.fotos_del_mes(db, user.id, anio, numero, mapa, filtro)
+        miniaturas.asegura_medidas(db, fotos)
+        dias = novedades.por_dias(fotos)
+    else:
+        dias = []
+    return templates.TemplateResponse(
+        "archivo.html",
+        _ctx(
+            request,
+            dias=dias,
+            meses=lista_meses,
+            mes=elegido,
+            agencias=agencias_disponibles,
+            agencia=filtro,
+            user=user,
+        ),
+    )
+
+
+@app.get("/mini/{asset_id}/{lado}")
+def miniatura(
+    asset_id: int,
+    lado: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_user),
+):
+    if lado not in miniaturas.TAMANOS:
+        raise HTTPException(404, "miniatura no encontrada")
+    asset = db.get(Asset, asset_id)
+    search = _own_search(db, asset.search_id, user) if asset else None
+    if not search:
+        raise HTTPException(404, "miniatura no encontrada")
+    fichero = miniaturas.ruta(asset, lado)
+    if fichero is None:
+        raise HTTPException(404, "miniatura no encontrada")
+    try:
+        contenido = fichero.read_bytes()
+    except OSError:
+        raise HTTPException(404, "miniatura no encontrada") from None
+    return Response(
+        content=contenido,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )
+
+
+# --- panel ------------------------------------------------------------------
+# La luz de novedades es de cada búsqueda y vive en la base de datos
+# (``Search.seen_at``), no en una cookie del navegador: abrir una búsqueda apaga
+# solo la suya y el estado sobrevive a cambiar de navegador o borrar cookies.
+@app.get("/busquedas", response_class=HTMLResponse)
+def dashboard(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_user),
+    edit: str | None = None,
+    nueva: str | None = None,
+    grupo: str | None = None,
+    alta: str | None = None,
+    order: str | None = None,
+):
+    all_groups = services.user_groups(db, user.id)
+
+    edit_id = _id_entero(edit)
+    if edit_id is None or not _own_search(db, edit_id, user):
+        edit_id = None
+
+    nueva_search = _own_search(db, _id_entero(nueva), user) if _id_entero(nueva) else None
+
+    grupo_nuevo = _id_entero(grupo)
+    if grupo_nuevo is None or not services.own_group(db, grupo_nuevo, user.id):
+        grupo_nuevo = None
+
+    if nueva_search and nueva_search.group_id is not None:
+        grupo_alta = nueva_search.group_id
+    elif grupo_nuevo is not None:
+        grupo_alta = grupo_nuevo
+    elif all_groups:
+        grupo_alta = all_groups[0].id
+    else:
+        grupo_alta = None
+
+    return templates.TemplateResponse(
+        "dashboard.html",
+        _ctx(
+            request,
+            blocks=services.panel_blocks(db, user.id),
+            all_groups=all_groups,
+            edit_id=edit_id,
+            nueva=nueva_search,
+            grupo_nuevo=grupo_nuevo,
+            foco_alta=bool(alta) or nueva_search is not None,
+            grupo_alta=grupo_alta,
+            grupo_por_defecto=GRUPO_POR_DEFECTO,
+            user=user,
+        ),
+    )
+
+
+@app.get("/searches/new")
+def new_search_form(request: Request, user: User = Depends(require_user)):
+    return RedirectResponse("/busquedas?alta=1", status_code=303)
 
 
 @app.post("/searches")
@@ -276,9 +532,12 @@ def create_search(
     retention_months: str = Form(""),
     retention_mb: str = Form(""),
     enabled: str = Form("on"),
+    group_id: str = Form(""),
 ):
-    services.create_search(db, locals_to_form(locals()), user.id, primera_carga=True)
-    return RedirectResponse("/", status_code=303)
+    form = locals_to_form(locals())
+    form["group_id"] = _grupo_valido(db, group_id, user)
+    search = services.create_search(db, form, user.id, primera_carga=True)
+    return RedirectResponse(f"/busquedas?nueva={search.id}", status_code=303)
 
 
 @app.get("/searches/{search_id}", response_class=HTMLResponse)
@@ -305,6 +564,9 @@ def search_view(
 
     per_page = services.get_app_settings(db).photos_per_page
     assets, total = services.search_assets(db, search_id, page=page, per_page=per_page)
+    destacadas = services.ids_destacables(assets, frontera)
+    fotos_pagina = novedades.fotos_de_assets(db, [a.id for a in assets], destacadas)
+    miniaturas.asegura_medidas(db, fotos_pagina)
     respuesta = templates.TemplateResponse(
         "search_view.html",
         _ctx(
@@ -315,13 +577,25 @@ def search_view(
             total=total,
             page=page,
             per_page=per_page,
-            destacadas=services.ids_destacables(assets, frontera),
+            destacadas=destacadas,
+            dias=novedades.por_dias(fotos_pagina),
+            meses=_con_paginas(novedades.meses(db, user.id, search_id=search_id), per_page),
             user=user,
         ),
     )
     if hay_que_guardar is not None:
         _guarda_fronteras(respuesta, hay_que_guardar)
     return respuesta
+
+
+def _con_paginas(meses: list[tuple[str, int]], per_page: int) -> list[tuple[str, int, int]]:
+    """Añade a cada mes (de nuevo a viejo) la página donde está su foto más nueva."""
+    con_pagina = []
+    anteriores = 0
+    for mes, cuantas in meses:
+        con_pagina.append((mes, cuantas, anteriores // per_page + 1))
+        anteriores += cuantas
+    return con_pagina
 
 
 #: Cookie DE SESIÓN (sin caducidad: el navegador la borra al cerrarse) con la
@@ -356,8 +630,11 @@ def _frontera_de_sesion(request: Request, search: Search):
 
 
 def _lee_fronteras(request: Request) -> dict:
+    cookies = getattr(request, "cookies", None)
+    if cookies is None:
+        return {}
     try:
-        datos = json.loads(request.cookies.get(COOKIE_FRONTERAS) or "{}")
+        datos = json.loads(cookies.get(COOKIE_FRONTERAS) or "{}")
         return datos if isinstance(datos, dict) else {}
     except ValueError:
         return {}
@@ -392,11 +669,10 @@ def update_search(
 ):
     search = _own_search(db, search_id, user)
     if search:
-        # El grupo solo se acepta si es del usuario: el desplegable lo trae de su
-        # propio panel, pero un POST a mano podría mandar el de cualquiera.
-        if group_id and not services.own_group(db, int(group_id), user.id):
-            group_id = ""
-        services.update_search(db, search, locals_to_form(locals()))
+        form = locals_to_form(locals())
+        form["group_id"] = _grupo_valido(db, group_id, user)
+        services.update_search(db, search, form)
+        return RedirectResponse("/busquedas", status_code=303)
     return RedirectResponse("/", status_code=303)
 
 
@@ -407,6 +683,7 @@ def delete_search(
     search = _own_search(db, search_id, user)
     if search:
         services.delete_search(db, search)
+        return RedirectResponse("/busquedas", status_code=303)
     return RedirectResponse("/", status_code=303)
 
 
@@ -417,15 +694,22 @@ def toggle_search(
     search = _own_search(db, search_id, user)
     if search:
         services.toggle_search(db, search)
+        return RedirectResponse("/busquedas", status_code=303)
     return RedirectResponse("/", status_code=303)
 
 
 @app.post("/searches/{search_id}/run")
 def run_search_now(
-    search_id: int, db: Session = Depends(get_db), user: User = Depends(require_user)
+    search_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_user),
+    volver: str = Form(""),
 ):
     if _own_search(db, search_id, user):
         scheduler.run_now(search_id)
+        if volver == "busqueda":
+            return RedirectResponse(f"/searches/{search_id}", status_code=303)
+        return RedirectResponse("/busquedas", status_code=303)
     return RedirectResponse("/", status_code=303)
 
 
@@ -492,8 +776,8 @@ def add_group(
     user: User = Depends(require_user),
     name: str = Form(""),
 ):
-    services.create_group(db, user.id, name)
-    return RedirectResponse("/?order=1", status_code=303)
+    grupo = services.create_group(db, user.id, name)
+    return RedirectResponse(f"/busquedas?grupo={grupo.id}", status_code=303)
 
 
 @app.post("/groups/{group_id}")
@@ -506,7 +790,8 @@ def rename_group(
     grupo = services.own_group(db, group_id, user.id)
     if grupo:
         services.rename_group(db, grupo, name)
-    return RedirectResponse("/?order=1", status_code=303)
+        return RedirectResponse("/busquedas", status_code=303)
+    return RedirectResponse("/", status_code=303)
 
 
 @app.post("/groups/{group_id}/delete")
@@ -515,7 +800,8 @@ def remove_group(group_id: int, db: Session = Depends(get_db), user: User = Depe
     grupo = services.own_group(db, group_id, user.id)
     if grupo:
         services.delete_group(db, grupo)
-    return RedirectResponse("/?order=1", status_code=303)
+        return RedirectResponse("/busquedas", status_code=303)
+    return RedirectResponse("/", status_code=303)
 
 
 @app.get("/groups/{group_id}", response_class=HTMLResponse)
@@ -539,6 +825,9 @@ def group_view(
 
     per_page = services.get_app_settings(db).photos_per_page
     assets, total = services.group_assets(db, group_id, page=page, per_page=per_page)
+    destacadas = services.group_destacadas(db, assets, group_id)
+    fotos_pagina = novedades.fotos_de_assets(db, [a.id for a in assets], destacadas)
+    miniaturas.asegura_medidas(db, fotos_pagina)
     return templates.TemplateResponse(
         "group_view.html",
         _ctx(
@@ -549,7 +838,8 @@ def group_view(
             total=total,
             page=page,
             per_page=per_page,
-            destacadas=services.group_destacadas(db, assets, group_id),
+            destacadas=destacadas,
+            dias=novedades.por_dias(fotos_pagina),
             user=user,
         ),
     )
@@ -563,14 +853,39 @@ def asset_detail(
     user: User = Depends(require_user),
 ):
     asset = db.get(Asset, asset_id)
-    if not asset or not _own_search(db, asset.search_id, user):
+    search = _own_search(db, asset.search_id, user) if asset else None
+    if not search:
         return RedirectResponse("/", status_code=303)
+    # Mismo criterio que la marca «nueva» de la rejilla, y antes de darla por vista.
+    frontera, _ = _frontera_de_sesion(request, search)
+    sin_ver = asset.id in services.ids_destacables([asset], frontera)
     # Abrirla es verla: deja de salir destacada en la rejilla, para siempre.
     services.mark_asset_seen(db, asset)
-    prev_id, next_id = services.adjacent_asset_ids(db, asset)
-    return templates.TemplateResponse(
-        "asset.html", _ctx(request, asset=asset, prev_id=prev_id, next_id=next_id, user=user)
+    # La tira se lee después: la foto abierta ya no cuenta como nueva.
+    strip = services.search_strip(db, search.id)
+    destacadas = services.ids_destacables(strip, frontera)
+    posicion = [row.id for row in strip].index(asset.id) + 1
+    prev_id, next_id = services.neighbour_ids(strip, asset.id)
+    next_new = services.next_new_id(strip, asset.id, destacadas)
+    respuesta = templates.TemplateResponse(
+        "asset.html",
+        _ctx(
+            request,
+            asset=asset,
+            prev_id=prev_id,
+            next_id=next_id,
+            next_new_id=next_new,
+            sin_ver=sin_ver,
+            strip=strip,
+            destacadas=destacadas,
+            posicion=posicion,
+            search=search,
+            user=user,
+        ),
     )
+    # Sin esto, «atrás» enseñaría la copia guardada, aún marcada como sin ver.
+    respuesta.headers["Cache-Control"] = "no-store"
+    return respuesta
 
 
 @app.get("/activity", response_class=HTMLResponse)
@@ -582,6 +897,14 @@ def activity(
     return templates.TemplateResponse(
         "activity.html",
         _ctx(request, runs=runs, search_names=search_names, user=user),
+    )
+
+
+@app.get("/acerca", response_class=HTMLResponse)
+def about(request: Request, user: User = Depends(require_user)):
+    return templates.TemplateResponse(
+        "acerca.html",
+        _ctx(request, version=__version__, user=user),
     )
 
 
@@ -855,5 +1178,6 @@ def locals_to_form(values: dict) -> dict:
         "retention_months",
         "retention_mb",
         "enabled",
+        "group_id",
     ]
     return {k: values[k] for k in keys}

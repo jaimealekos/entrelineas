@@ -1,4 +1,4 @@
-"""Punto de entrada de newsphotostalker: arranca el servidor y abre el panel.
+"""Punto de entrada de Entrelíneas: arranca el servidor y abre el panel.
 
 Es lo que ejecuta el .exe empaquetado y también sirve en desarrollo::
 
@@ -72,7 +72,7 @@ def parse_args(argv: list[str] | None = None):
     """Opciones de consola. En un servidor no hay navegador que abrir ni tiene
     por qué escuchar solo en local, así que ambas cosas se pueden cambiar."""
     parser = argparse.ArgumentParser(
-        prog="newsphotostalker",
+        prog="entrelineas",
         description="Vigila el trabajo de otros fotógrafos en AP, Reuters, AFP y Getty.",
     )
     parser.add_argument("--host", default=HOST, help=f"dirección de escucha (por defecto {HOST})")
@@ -86,7 +86,7 @@ def parse_args(argv: list[str] | None = None):
     )
     parser.add_argument(
         "--sin-icono", action="store_true",
-        help="no poner el icono junto al reloj; el programa vive en esta consola",
+        help="no poner el icono junto al reloj; el programa queda en esta consola",
     )
     return parser.parse_args(argv)
 
@@ -102,7 +102,7 @@ def ya_esta_en_marcha(host: str, port: int) -> bool:
 
     try:
         with urllib.request.urlopen(f"http://{host}:{port}/login", timeout=2) as respuesta:
-            return respuesta.status == 200 and b"newsphotostalker" in respuesta.read(8000).lower()
+            return respuesta.status == 200 and "entrelíneas".encode() in respuesta.read(8000).lower()
     except Exception:  # noqa: BLE001 - no hay nadie, o no es nuestro
         return False
 
@@ -115,13 +115,13 @@ def avisar(mensaje: str) -> None:
         if sys.platform == "win32":
             import ctypes
 
-            ctypes.windll.user32.MessageBoxW(None, mensaje, "newsphotostalker", 0x10)
+            ctypes.windll.user32.MessageBoxW(None, mensaje, "entrelíneas", 0x10)
         elif sys.platform == "darwin":
             import subprocess
 
             subprocess.run(
                 ["osascript", "-e",
-                 f'display dialog {mensaje!r} with title "newsphotostalker" '
+                 f'display dialog {mensaje!r} with title "entrelíneas" '
                  'buttons {"Cerrar"} with icon caution'],
                 capture_output=True,
             )
@@ -130,7 +130,7 @@ def avisar(mensaje: str) -> None:
 
 
 def monta_registro(base_dir: Path) -> None:
-    """Log por pantalla y a ``data/newsphotostalker.log`` (ver app/registro.py).
+    """Log por pantalla y a ``data/entrelineas.log`` (ver app/registro.py).
 
     El fichero no es un lujo: arrancando sin consola (que es lo normal desde que
     el programa vive en el icono junto al reloj) la salida estándar no va a
@@ -162,7 +162,7 @@ def main(argv: list[str] | None = None) -> int:
     # ¿Doble clic sobre algo que ya estaba funcionando? Abrir el panel y ya.
     if args.port is None and ya_esta_en_marcha(visible, PREFERRED_PORT):
         url = f"http://{visible}:{PREFERRED_PORT}"
-        print(f"  newsphotostalker ya está en marcha: {url}")
+        print(f"  entrelíneas ya está en marcha: {url}")
         if not args.sin_navegador:
             webbrowser.open(url)
         return 0
@@ -172,13 +172,13 @@ def main(argv: list[str] | None = None) -> int:
     con_icono = not args.sin_icono and not args.sin_navegador and bandeja.disponible()
 
     print()
-    print("  newsphotostalker")
+    print("  entrelíneas")
     print(f"  panel:  {url}")
     print(f"  datos:  {BASE_DIR / 'data'}")
     print(f"  modo:   {settings.mode}")
     print()
     if con_icono:
-        print("  Vive en el icono junto al reloj. Ahí se abre el panel y se sale.")
+        print("  El panel se abre y el programa se cierra desde el icono junto al reloj.")
     else:
         print("  Deja esta ventana abierta: al cerrarla se detiene el programa.")
     print()
@@ -206,8 +206,8 @@ def main(argv: list[str] | None = None) -> int:
     # vista, un fallo mudo deja al usuario mirando una pantalla que no pasa nada.
     if not espera_a_que_arranque(servidor, hilo):
         avisar(
-            "newsphotostalker no ha podido arrancar.\n\n"
-            f"Mira el detalle en:\n{BASE_DIR / 'data' / 'newsphotostalker.log'}"
+            "entrelíneas no ha podido arrancar.\n\n"
+            f"Mira el detalle en:\n{BASE_DIR / 'data' / 'entrelineas.log'}"
         )
         return 1
 

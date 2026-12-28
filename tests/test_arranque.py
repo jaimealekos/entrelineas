@@ -50,7 +50,7 @@ def test_reconoce_nuestro_propio_panel(monkeypatch):
         status = 200
 
         def read(self, _n=0):
-            return b"<title>newsphotostalker</title>"
+            return "<title>Entrelíneas</title>".encode()
 
         def __enter__(self):
             return self
@@ -75,7 +75,7 @@ def test_el_log_va_a_fichero_aunque_no_haya_consola(tmp_path, monkeypatch):
         logging.getLogger("prueba").warning("algo que contar")
         for manejador in raiz.handlers:
             manejador.flush()
-        registro = tmp_path / "data" / "newsphotostalker.log"
+        registro = tmp_path / "data" / "entrelineas.log"
         assert registro.is_file()
         assert "algo que contar" in registro.read_text(encoding="utf-8")
     finally:

@@ -1,6 +1,6 @@
 # Módulo de descarga propio para Getty
 
-Guía para escribir e instalar el módulo que usa newsphotostalker para pedir páginas y
+Guía para escribir e instalar el módulo que usa entrelineas para pedir páginas y
 fotos de Getty. Datos comprobados el 02-11-2026.
 
 **Qué no cubre:** cómo pasar el reto de Cloudflare ni cómo hacer que las peticiones
@@ -30,13 +30,13 @@ Todo está en el servidor donde corre la app (`ssh servidor`), en Docker Compose
 
 | Qué | En el servidor | Dentro del contenedor |
 |---|---|---|
-| Carpeta del programa | `~/newsphotostalker` | `/srv/app` |
-| Datos | `~/newsphotostalker/data` | `/srv/app/data` |
-| **Tu módulo** | `~/newsphotostalker/data/getty_fetch.py` | `/srv/app/data/getty_fetch.py` |
-| Configuración | `~/newsphotostalker/config.local.yaml` | `/srv/app/config.local.yaml` (solo lectura) |
-| Estado del retroceso | `~/newsphotostalker/data/agency_backoff.json` | `/srv/app/data/agency_backoff.json` |
+| Carpeta del programa | `~/entrelineas` | `/srv/app` |
+| Datos | `~/entrelineas/data` | `/srv/app/data` |
+| **Tu módulo** | `~/entrelineas/data/getty_fetch.py` | `/srv/app/data/getty_fetch.py` |
+| Configuración | `~/entrelineas/config.local.yaml` | `/srv/app/config.local.yaml` (solo lectura) |
+| Estado del retroceso | `~/entrelineas/data/agency_backoff.json` | `/srv/app/data/agency_backoff.json` |
 
-- **Servicio de Compose:** `newsphotostalker`. **Python del contenedor:** 3.12.3.
+- **Servicio de Compose:** `entrelineas`. **Python del contenedor:** 3.12.3.
 - **Panel:** <http://servidor.ejemplo:8000>.
 
 `data/` es un volumen: el módulo sobrevive a las reconstrucciones de la imagen y no
@@ -91,7 +91,7 @@ def fetch(url: str, timeout: int) -> tuple[int, bytes]:
 
 ### 1. Crear el fichero
 
-En `~/newsphotostalker/data/getty_fetch.py`, en el servidor.
+En `~/entrelineas/data/getty_fetch.py`, en el servidor.
 
 ### 2. Si importa librerías externas
 
@@ -99,7 +99,7 @@ La imagen solo trae lo de `requirements.txt`. Añade la librería con su versió
 reconstruye. Lo que instales a mano dentro del contenedor se pierde al reconstruir.
 
 ```bash
-cd ~/newsphotostalker && docker compose up -d --build
+cd ~/entrelineas && docker compose up -d --build
 ```
 
 Ojo: `requirements.txt` está en git. Sube ese cambio también al repositorio de desarrollo, o
@@ -110,7 +110,7 @@ chocará con el siguiente despliegue (`git push servidor main`).
 Contra una web neutra, sin tocar Getty. Debe imprimir `200` y un tamaño:
 
 ```bash
-cd ~/newsphotostalker && docker compose exec newsphotostalker python -c "import sys; sys.path.insert(0,'data'); import getty_fetch as g; s,b=g.fetch('https://example.com',40); print(s,len(b))"
+cd ~/entrelineas && docker compose exec entrelineas python -c "import sys; sys.path.insert(0,'data'); import getty_fetch as g; s,b=g.fetch('https://example.com',40); print(s,len(b))"
 ```
 
 ### 4. Configurarlo
@@ -130,7 +130,7 @@ un error que nombra la clave.
 ### 5. Reiniciar
 
 ```bash
-cd ~/newsphotostalker && docker compose restart
+cd ~/entrelineas && docker compose restart
 ```
 
 Hay que reiniciar también cada vez que edites el módulo.
@@ -166,7 +166,7 @@ la espera sin parar antes el contenedor.
 **Logs:**
 
 ```bash
-cd ~/newsphotostalker && docker compose logs --since 1h newsphotostalker 2>&1 | grep -iE "getty|fetch" | tail -20
+cd ~/entrelineas && docker compose logs --since 1h entrelineas 2>&1 | grep -iE "getty|fetch" | tail -20
 ```
 
 **Avisos.** Getty está en `alerts.agencies`, así que si falla te llegará «getty ha dejado

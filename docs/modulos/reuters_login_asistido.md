@@ -34,7 +34,7 @@ teclea nada mientras está a la vista.
      automático correcto, borra la sospecha y manda `alerts.informa` con «sesión
      de Reuters rehecha» y los días que aguantó la anterior;
    - límite total: `reuters_asistido_minutos` (por defecto 15). Al pasarlo,
-     cierra todo y deja el estado en «caducado; vuelve a abrir el enlace».
+     cierra todo y deja el estado en «caducado; abrir de nuevo el enlace».
 4. Con el flujo acabado, el perfil queda libre y las búsquedas siguen.
 
 ## Frenos (los de `reuters_autologin` siguen valiendo)

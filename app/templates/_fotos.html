@@ -1,0 +1,29 @@
+{# Macros comunes de la mesa de luz: filas justificadas y chips de agencia. #}
+
+{% macro filas(fotos, alto) %}
+<div class="fil" style="--alto:{{ alto }}">
+  {% for f in fotos %}
+  <a class="im{% if f.nueva %} nv{% endif %}" href="/asset/{{ f.id }}" data-foto="{{ f.id }}"
+     style="flex:{{ f.proporcion }} 1 {{ (f.proporcion * alto)|round|int }}px;aspect-ratio:{{ f.proporcion }};max-height:{{ alto * 2 }}px;max-width:{{ (alto * 2 * f.proporcion)|round|int }}px">
+    {% if f.thumbnail_path %}
+    <img loading="lazy" decoding="async" src="/mini/{{ f.id }}/640" alt="{{ f.titular }}">
+    {% else %}
+    <span class="noimg">sin imagen</span>
+    {% endif %}
+    <i><b>{{ f.search_name }}</b> {{ f.titular }}</i>
+  </a>
+  {% endfor %}
+  <span class="fil-fill" style="flex:99 1 0"></span>
+</div>
+{% endmacro %}
+
+{% macro chips(agencias, agencia, base) %}
+{% if agencias|length > 1 %}
+<nav class="chips" aria-label="Filtrar por agencia">
+  <a class="ch{% if not agencia %} on{% endif %}" href="{{ base }}">Todas</a>
+  {% for a in agencias %}
+  <a class="ch{% if a == agencia %} on{% endif %}" href="{{ base }}{{ '&' if '?' in base else '?' }}agencia={{ a|urlencode }}">{{ a|upper }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+{% endmacro %}

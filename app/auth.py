@@ -1,4 +1,4 @@
-"""Autenticación de newsphotostalker.
+"""Autenticación de Entrelíneas.
 
 Usuarios con login/contraseña ("sin más seguridad" por diseño: nada de 2FA,
 ni límites de intentos) y sesión mediante cookie firmada con HMAC.

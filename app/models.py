@@ -177,6 +177,8 @@ class Asset(Base):
     preview_path: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     file_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    width: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    height: Mapped[int | None] = mapped_column(Integer, nullable=True)
     downloaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     #: Cuándo se abrió esta foto a tamaño completo. Mientras sea NULL y la foto
     #: haya llegado después de tu última visita, sale destacada en la rejilla.

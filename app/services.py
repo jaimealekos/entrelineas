@@ -48,19 +48,26 @@ RETENTION_CHOICES = [(RETENTION_TIME, "Por tiempo (meses)"), (RETENTION_SIZE, "P
 def create_search(
     session: Session, form: dict, user_id: int, *, primera_carga: bool = False
 ) -> Search:
-    # Nace en «Sin grupo» y al final de él: es el único sitio que no exige
-    # decidir nada al crearla, y arrastrarla a su grupo es un gesto. Preguntar el
-    # grupo en el alta obligaría a inventarse uno antes de tener la primera
-    # búsqueda, que es justo al revés de como se usa esto.
-    grupo = grupo_por_defecto(session, user_id)
+    # Si el formulario trae un grupo válido del usuario, nace al final de ese
+    # grupo; si no, en «Sin grupo», también al final.
+    grupo = None
+    grupo_id = form.get("group_id")
+    if grupo_id not in (None, ""):
+        try:
+            grupo = own_group(session, int(grupo_id), user_id)
+        except (TypeError, ValueError):
+            grupo = None
+    if grupo is None:
+        grupo = grupo_por_defecto(session, user_id)
+    datos = _normalise_form(form)
+    datos["group_id"] = grupo.id
     search = Search(
         user_id=user_id,
-        group_id=grupo.id,
         position=_siguiente_en_grupo(session, grupo.id),
         # Nace vista: sus primeras fotos no cuentan como "novedad desde tu
         # última visita" hasta que la búsqueda haya corrido estando tú fuera.
         seen_at=utcnow(),
-        **_normalise_form(form),
+        **datos,
     )
     session.add(search)
     session.commit()
@@ -76,7 +83,11 @@ def create_search(
 
 
 def update_search(session: Session, search: Search, form: dict) -> Search:
-    for key, value in _normalise_form(form).items():
+    datos = _normalise_form(form)
+    nuevo_grupo = datos.get("group_id")
+    if nuevo_grupo is not None and nuevo_grupo != search.group_id:
+        search.position = _siguiente_en_grupo(session, nuevo_grupo)
+    for key, value in datos.items():
         setattr(search, key, value)
     session.commit()
     return search
@@ -107,11 +118,33 @@ def mark_asset_seen(session: Session, asset: Asset) -> Asset:
     """Marca UNA foto como vista, al abrirla a tamaño completo.
 
     Es definitivo: una foto que has mirado ya no vuelve a salir destacada,
-    aunque sigas en la misma sesión del navegador.
+    aunque sigas en la misma sesión del navegador. Se marcan también sus copias
+    en las demás búsquedas del mismo usuario.
     """
+    user_id = session.scalar(select(Search.user_id).where(Search.id == asset.search_id))
+    copias = []
+    if user_id is not None:
+        copias = list(
+            session.scalars(
+                select(Asset)
+                .join(Search, Asset.search_id == Search.id)
+                .where(
+                    Search.user_id == user_id,
+                    Asset.agency == asset.agency,
+                    Asset.external_id == asset.external_id,
+                    Asset.id != asset.id,
+                    Asset.seen_at.is_(None),
+                )
+            )
+        )
+    if asset.seen_at is not None and not copias:
+        return asset
+    ahora = utcnow()
     if asset.seen_at is None:
-        asset.seen_at = utcnow()
-        session.commit()
+        asset.seen_at = ahora
+    for copia in copias:
+        copia.seen_at = ahora
+    session.commit()
     return asset
 
 
@@ -138,20 +171,15 @@ def ids_destacables(assets, frontera: datetime | None) -> set[int]:
 # cada uno, por la posición que fijó el usuario arrastrando.
 def _siguiente_en_grupo(session: Session, group_id: int) -> int:
     """La posición libre al final de un grupo."""
-    mayor = (
-        session.scalar(select(func.max(Search.position)).where(Search.group_id == group_id)) or -1
-    )
-    return mayor + 1
+    mayor = session.scalar(select(func.max(Search.position)).where(Search.group_id == group_id))
+    return 0 if mayor is None else mayor + 1
 
 
 def _next_group_position(session: Session, user_id: int) -> int:
-    mayor = (
-        session.scalar(
-            select(func.max(SearchGroup.position)).where(SearchGroup.user_id == user_id)
-        )
-        or -1
+    mayor = session.scalar(
+        select(func.max(SearchGroup.position)).where(SearchGroup.user_id == user_id)
     )
-    return mayor + 1
+    return 0 if mayor is None else mayor + 1
 
 
 def grupo_por_defecto(session: Session, user_id: int) -> SearchGroup:
@@ -217,10 +245,7 @@ def delete_group(session: Session, grupo: SearchGroup) -> int:
             # Es el propio «Sin grupo» y tiene búsquedas dentro: no hay a dónde
             # mudarlas, así que no se borra. Vaciarlo primero y volver.
             return 0
-        hueco = (
-            session.scalar(select(func.max(Search.position)).where(Search.group_id == destino.id))
-            or -1
-        ) + 1
+        hueco = _siguiente_en_grupo(session, destino.id)
         for search in sueltas:
             # Por la RELACIÓN, no por la clave: al borrar el grupo, SQLAlchemy
             # recorre los hijos que aún tiene cargados en su colección y les pone
@@ -337,10 +362,7 @@ def reorder_panel(session: Session, user_id: int, items: list[dict]) -> int:
             continue
         destino = _primer_grupo(session, user_id, vistos)
         search.group_id = destino.id
-        search.position = (
-            session.scalar(select(func.max(Search.position)).where(Search.group_id == destino.id))
-            or -1
-        ) + 1
+        search.position = _siguiente_en_grupo(session, destino.id)
 
     session.commit()
     return tocadas
@@ -378,7 +400,7 @@ def update_app_settings(session: Session, form: dict) -> AppSettings:
         raise RefreshTooShortError(
             f"El refresco no puede ser más frecuente que cada {MIN_REFRESH_HOURS} horas "
             f"(pedido: cada {every} {'días' if unit == 'days' else 'horas'}). "
-            f"Pon {MIN_REFRESH_HOURS} horas o más, o 1 día o más."
+            f"Valor mínimo: {MIN_REFRESH_HOURS} horas o 1 día."
         )
     cfg.refresh_every = every
     cfg.refresh_unit = unit
@@ -578,10 +600,7 @@ def panel_blocks(session: Session, user_id: int) -> list[PanelBlock]:
     )
     if huerfanas:
         destino = grupo_por_defecto(session, user_id)
-        hueco = (
-            session.scalar(select(func.max(Search.position)).where(Search.group_id == destino.id))
-            or -1
-        ) + 1
+        hueco = _siguiente_en_grupo(session, destino.id)
         for search in huerfanas:
             search.group_id = destino.id
             search.position = hueco
@@ -661,6 +680,26 @@ def search_assets(
     return list(session.scalars(stmt)), total
 
 
+def search_strip(session: Session, search_id: int):
+    """Todas las fotos de la búsqueda, en el orden de la galería, sin cargar `Asset`.
+
+    `raw_metadata` pesa y hay búsquedas de más de 1.300 fotos: la tira solo
+    necesita lo justo para pintar la miniatura y decidir si es nueva.
+    """
+    return session.execute(
+        select(
+            Asset.id,
+            Asset.thumbnail_path,
+            Asset.title,
+            Asset.seen_at,
+            Asset.downloaded_at,
+            func.coalesce(Asset.captured_at, Asset.downloaded_at).label("fecha"),
+        )
+        .where(Asset.search_id == search_id)
+        .order_by(*_chrono_order())
+    ).all()
+
+
 def group_search_ids(session: Session, group_id: int) -> list[int]:
     return list(session.scalars(select(Search.id).where(Search.group_id == group_id)))
 
@@ -728,17 +767,27 @@ def group_destacadas(session: Session, assets, group_id: int) -> set[int]:
     return destacadas
 
 
-def adjacent_asset_ids(session: Session, asset: Asset) -> tuple[int | None, int | None]:
-    """IDs (anterior, siguiente) respecto al orden cronológico de su búsqueda."""
-    ids = list(
-        session.scalars(
-            select(Asset.id).where(Asset.search_id == asset.search_id).order_by(*_chrono_order())
-        )
-    )
-    i = ids.index(asset.id)
+def neighbour_ids(strip, asset_id: int) -> tuple[int | None, int | None]:
+    """IDs (anterior, siguiente) de una foto dentro de la tira."""
+    ids = [row.id for row in strip]
+    i = ids.index(asset_id)
     prev_id = ids[i - 1] if i > 0 else None
     next_id = ids[i + 1] if i + 1 < len(ids) else None
     return prev_id, next_id
+
+
+def next_new_id(strip, asset_id: int, new_ids: set[int]) -> int | None:
+    """ID de la siguiente foto nueva en la tira, dando la vuelta.
+
+    Busca después de ``asset_id`` y, si no queda ninguna, desde el principio.
+    Nunca devuelve la propia foto abierta.
+    """
+    ids = [row.id for row in strip]
+    i = ids.index(asset_id)
+    for candidate in ids[i + 1:] + ids[:i]:
+        if candidate in new_ids:
+            return candidate
+    return None
 
 
 # --- activity feed --------------------------------------------------------

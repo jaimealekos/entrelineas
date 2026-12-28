@@ -1,5 +1,5 @@
 @echo off
-rem === newsphotostalker (Windows / GUI) ===
+rem === entrelineas (Windows / GUI) ===
 rem Arranca el servidor web y abre el navegador.
 rem Deja ESTA ventana abierta: al cerrarla se detiene el servidor.
 

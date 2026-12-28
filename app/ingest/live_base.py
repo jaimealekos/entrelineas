@@ -179,14 +179,14 @@ def _launch_hint(exc: Exception, executable: str | None) -> str:
     detail = str(exc).splitlines()[0]
     if not executable and _familia() == "win32":
         return (
-            f"{detail} — no se ha encontrado ningún navegador utilizable. Instala "
-            "Google Chrome (o Microsoft Edge) y vuelve a intentarlo."
+            f"{detail} — no se ha encontrado ningún navegador utilizable. Se "
+            "requiere Google Chrome o Microsoft Edge."
         )
     if not executable:
         return (
             f"{detail} — no hay navegador del sistema y el Chromium incluido no ha "
-            "arrancado. En un servidor sin pantalla, arráncalo bajo xvfb-run, o "
-            "trae la sesión ya iniciada desde otro equipo (ajustes → importar sesión)."
+            "arrancado. En un servidor sin pantalla, ejecutar el programa con xvfb-run o "
+            "importar la sesión desde otro equipo (Ajustes → Importar sesión)."
         )
     return detail
 

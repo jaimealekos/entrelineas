@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_fotos.html" import filas, chips %}
+{% block title %}Novedades · entrelíneas{% endblock %}
+{% block body_class %}v-hoy{% endblock %}
+{% block content %}
+<div class="tb">
+  <h1>Novedades</h1>
+  {% if n_nuevas %}<p data-nuevas="{{ n_nuevas }}"><b>{{ n_nuevas }} {{ "foto" if n_nuevas == 1 else "fotos" }}</b> desde la última visita</p>{% endif %}
+  <div class="r">
+    {{ chips(agencias, agencia, "/") }}
+    {% if n_nuevas %}
+    <form method="post" action="/novedades/vistas" class="marcar-vistas">
+      <input type="hidden" name="hasta" value="{{ hasta }}">
+      <button type="submit" class="ch">Marcar todo como visto</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if reportajes %}
+{% for r in reportajes %}
+<div class="rp">
+  <b><a href="/searches/{{ r.search_id }}">{{ r.search_name }}</a></b>
+  <span>{{ r.titular }}</span>
+  <span>{{ r.agency|upper }} {{ r.fecha|dia_corto }} / {{ r.fotos|length }}</span>
+</div>
+{{ filas(r.fotos, 230 if r.fotos|length > 6 else 260) }}
+{% endfor %}
+{% elif dias %}
+<p class="nada-nuevo">Sin novedades desde la última visita</p>
+<h2 class="sec">Lo último</h2>
+{% for d in dias %}
+<div class="rp">
+  <b>{{ d.dia|fecha_larga }}</b>
+  <span>{{ d.busquedas|join(', ') }}</span>
+  <span>{{ d.fotos|length }}</span>
+</div>
+{{ filas(d.fotos, 220) }}
+{% endfor %}
+{% else %}
+<p class="nada-nuevo">Sin novedades desde la última visita</p>
+<p class="empty">No hay fotos.</p>
+{% endif %}
+{% endblock %}

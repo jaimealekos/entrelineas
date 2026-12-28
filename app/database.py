@@ -262,9 +262,14 @@ def _migrate_assets(session: Session) -> None:
     no salen destacadas igualmente porque son anteriores a tu última visita.
     """
     cols = [row[1] for row in session.execute(text("PRAGMA table_info(assets)"))]
-    if "seen_at" not in cols:
-        session.execute(text("ALTER TABLE assets ADD COLUMN seen_at DATETIME"))
-        log.warning("Migración: añadida la columna assets.seen_at")
+    for name, ddl in (
+        ("seen_at", "DATETIME"),
+        ("width", "INTEGER"),
+        ("height", "INTEGER"),
+    ):
+        if name not in cols:
+            session.execute(text(f"ALTER TABLE assets ADD COLUMN {name} {ddl}"))
+            log.warning("Migración: añadida la columna assets.%s", name)
 
     # Los enlaces «Ver en la agencia» de AP se guardaron con `st=`, que en su web
     # es el TIPO de búsqueda y no el término: abrían una página vacía. Se

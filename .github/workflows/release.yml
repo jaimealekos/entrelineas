@@ -67,8 +67,8 @@ jobs:
         shell: pwsh
         run: |
           $env:NPS_PORTABLE = "1"
-          $exe = "dist/newsphotostalker/python/python.exe"
-          $proc = Start-Process $exe -ArgumentList "run.py" -PassThru -WorkingDirectory "dist/newsphotostalker"
+          $exe = "dist/entrelineas/python/python.exe"
+          $proc = Start-Process $exe -ArgumentList "run.py" -PassThru -WorkingDirectory "dist/entrelineas"
           $ok = $false
           foreach ($i in 1..40) {
             Start-Sleep -Seconds 2
@@ -78,9 +78,9 @@ jobs:
           }
           Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
           if (-not $ok) { throw "no respondió en el puerto 8010" }
-          if (-not (Test-Path "dist/newsphotostalker/newsphotostalker.bat")) { throw "falta el lanzador .bat" }
-          if (-not (Test-Path "dist/newsphotostalker/data/app.db")) { throw "no creó data/app.db junto al lanzador" }
-          if (-not (Test-Path "dist/newsphotostalker/config.local.yaml")) { throw "no creó config.local.yaml" }
+          if (-not (Test-Path "dist/entrelineas/entrelineas.bat")) { throw "falta el lanzador .bat" }
+          if (-not (Test-Path "dist/entrelineas/data/app.db")) { throw "no creó data/app.db junto al lanzador" }
+          if (-not (Test-Path "dist/entrelineas/config.local.yaml")) { throw "no creó config.local.yaml" }
           Write-Host "arranca y crea sus datos donde debe"
 
       - name: Comprobar el navegador desde el Python embebido (Windows)
@@ -90,13 +90,13 @@ jobs:
         # tiene un navegador que detectar. El arranque real del navegador se
         # verifica en macOS y Linux, con la misma versión de Playwright.
         run: |
-          cd dist/newsphotostalker
+          cd dist/entrelineas
           ./python/python.exe -c "import sys; sys.path.insert(0,'.'); import playwright, psutil; from app.ingest.live_base import system_browser; b=system_browser(); print('navegador:', b, '| psutil', psutil.__version__); assert b, 'el runner no expone ningun navegador'"
 
       - name: Comprobar que arranca (macOS y Linux)
         if: runner.os != 'Windows'
         run: |
-          ./dist/newsphotostalker/newsphotostalker &
+          ./dist/entrelineas/entrelineas &
           PID=$!
           ok=0
           for i in $(seq 1 40); do
@@ -105,8 +105,8 @@ jobs:
           done
           kill $PID 2>/dev/null || true
           [ "$ok" = "1" ] || { echo "no respondió en el puerto 8010"; exit 1; }
-          [ -f dist/newsphotostalker/data/app.db ] || { echo "no creó data/app.db"; exit 1; }
-          [ -f dist/newsphotostalker/config.local.yaml ] || { echo "no creó config.local.yaml"; exit 1; }
+          [ -f dist/entrelineas/data/app.db ] || { echo "no creó data/app.db"; exit 1; }
+          [ -f dist/entrelineas/config.local.yaml ] || { echo "no creó config.local.yaml"; exit 1; }
           echo "arranca y crea sus datos donde debe"
 
       - name: Comprobar los lanzadores (macOS)
@@ -116,12 +116,12 @@ jobs:
         # un runner sin sesión gráfica es la vía determinista— y del .app se
         # comprueba la estructura: su ejecutable interno y el Info.plist.
         run: |
-          APP=dist/newsphotostalker/newsphotostalker.app
-          [ -x "$APP/Contents/MacOS/newsphotostalker" ] || { echo "falta el ejecutable interno del .app"; exit 1; }
+          APP=dist/entrelineas/entrelineas.app
+          [ -x "$APP/Contents/MacOS/entrelineas" ] || { echo "falta el ejecutable interno del .app"; exit 1; }
           [ -f "$APP/Contents/Info.plist" ] || { echo "falta el Info.plist del .app"; exit 1; }
-          CMD="dist/newsphotostalker/newsphotostalker (consola).command"
+          CMD="dist/entrelineas/entrelineas (consola).command"
           [ -x "$CMD" ] || { echo "falta el .command de consola o no es ejecutable"; exit 1; }
-          rm -rf dist/newsphotostalker/data dist/newsphotostalker/config.local.yaml
+          rm -rf dist/entrelineas/data dist/entrelineas/config.local.yaml
           "$CMD" &
           PID=$!
           ok=0
@@ -139,7 +139,7 @@ jobs:
           python - <<'PY'
           import os, sys
           from pathlib import Path
-          browsers = Path("dist/newsphotostalker/data/browsers")
+          browsers = Path("dist/entrelineas/data/browsers")
           encontrados = sorted(browsers.glob("chromium*")) if browsers.is_dir() else []
           if not encontrados:
               sys.exit("el arranque no ha desempaquetado Chromium en data/browsers")
@@ -156,12 +156,12 @@ jobs:
       - name: Comprimir, ya sin los restos de la prueba
         shell: bash
         run: |
-          rm -rf dist/newsphotostalker/data dist/newsphotostalker/config.local.yaml
+          rm -rf dist/entrelineas/data dist/entrelineas/config.local.yaml
           python build.py --solo-zip
 
       - uses: actions/upload-artifact@v4
         with:
-          name: newsphotostalker-${{ matrix.nombre }}
+          name: entrelineas-${{ matrix.nombre }}
           path: dist/*.zip
 
   publicar:
@@ -182,9 +182,9 @@ jobs:
 
             | System | File | Run |
             |---|---|---|
-            | **Windows** | `…-windows-…zip` | double-click `newsphotostalker.bat` |
-            | **macOS** | `…-macos-…zip` | double-click `newsphotostalker.app` — see below |
-            | **Linux** | `…-linux-…zip` | `./newsphotostalker` |
+            | **Windows** | `…-windows-…zip` | double-click `entrelineas.bat` |
+            | **macOS** | `…-macos-…zip` | double-click `entrelineas.app` — see below |
+            | **Linux** | `…-linux-…zip` | `./entrelineas` |
 
             > **macOS blocks it the first time.** This program is not signed with
             > an Apple developer account, so you get a warning: click **Cancel**,

@@ -1,9 +1,9 @@
 # Adopción de la librería común `webstalker` (0.2.0)
 
 Copia en `app/_vendor/webstalker/` (no se edita a mano; se actualiza con
-`python F:/code/github/lib-webstalker/tools/vendorize.py app/_vendor/`).
+`python <webstalker-lib>/tools/vendorize.py app/_vendor/`).
 Importar con `from app._vendor.webstalker.<módulo> import ...`.
-Documentación de cada función: `F:/code/github/lib-webstalker/docs/modulos/<módulo>.md`.
+Documentación de cada función: `<webstalker-lib>/docs/modulos/<módulo>.md`.
 
 ## Regla
 Sustituciones sin cambio de comportamiento; las cuatro mejoras marcadas sí lo cambian y traen

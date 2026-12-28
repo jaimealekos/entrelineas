@@ -137,17 +137,14 @@ def status(settings: Settings, agency: str) -> str | None:
 
 
 def _send(cfg, agency: str, error: str) -> bool:
-    subject = f"[newsphotostalker] {agency} ha dejado de funcionar"
+    subject = f"[Entrelíneas] {agency} ha dejado de funcionar"
     message = (
         f"La ingesta de {agency} ha fallado y no se reintentará avisar hasta "
         f"que vuelva a funcionar y falle de nuevo.\n\n"
         f"Error: {error}\n\n"
         "Revisa la actividad en el panel. Ya se reintentó una vez antes de dar "
-        "la ejecución por fallida, así que no es un tropiezo aislado. Lo que hay "
-        "que hacer lo dice el error de arriba: desde la 1.2.2 nombra la avería "
-        "en vez de describirla. Y si de verdad hubiera que rehacer la sesión de "
-        "Reuters, lo pide su propio aviso —«la sesión de Reuters ha caducado»—, "
-        "no este."
+        "la ejecución por fallida. Si hay que rehacer la sesión de Reuters, "
+        "llega un aviso aparte: «la sesión de Reuters ha caducado»."
     )
     return _post(cfg, subject, message)
 

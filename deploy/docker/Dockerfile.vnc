@@ -4,12 +4,12 @@
 # equipo.
 #
 # Construir sobre la imagen base (ver Dockerfile), y ejecutar:
-#   docker build -t newsphotostalker     -f deploy/docker/Dockerfile .
-#   docker build -t newsphotostalker-vnc -f deploy/docker/Dockerfile.vnc deploy/docker
+#   docker build -t entrelineas     -f deploy/docker/Dockerfile .
+#   docker build -t entrelineas-vnc -f deploy/docker/Dockerfile.vnc deploy/docker
 #   docker run --rm -it --init --shm-size=1g -p 6080:6080 \
 #     -v "$PWD/data":/srv/app/data \
 #     -v "$PWD/config.local.yaml":/srv/app/config.local.yaml:ro \
-#     newsphotostalker-vnc
+#     entrelineas-vnc
 # Luego abre http://SERVIDOR:6080/vnc.html, entra en Reuters hasta ver tu panel,
 # vuelve a la terminal y pulsa Intro. Detalle en deploy/README.md.
 #
@@ -24,7 +24,7 @@
 #                  BÚSQUEDAS no lo sufren porque Playwright pasa
 #                  --disable-dev-shm-usage por su cuenta; el login abre el
 #                  navegador del sistema a pelo y no.
-FROM newsphotostalker:latest
+FROM entrelineas:latest
 
 # openbox: gestor de ventanas (ver with-novnc.sh, punto 3).
 # x11-utils / x11-apps: xdpyinfo, xwininfo, xwd. Sirven para saber si hay una

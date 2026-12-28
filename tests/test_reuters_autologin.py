@@ -382,7 +382,7 @@ def test_keepalive_con_login_ok_no_manda_el_aviso_de_caducada(tmp_path, monkeypa
 
     assert [v[:2] for v in vigila] == [("reuters-sesion", True)]
     assert len(informa) == 1
-    assert informa[0][0] == "[newsphotostalker] sesión de Reuters rehecha sola"
+    assert informa[0][0] == "[Entrelíneas] sesión de Reuters rehecha sola"
     assert "La sesión aguantó" in informa[0][1]
     assert keepalive.sospecha_pendiente(SimpleNamespace(data_dir=tmp_path)) is None
 

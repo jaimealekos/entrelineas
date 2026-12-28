@@ -12,7 +12,7 @@ activo (apagado por defecto), con UN intento por caída confirmada y los frenos 
 :mod:`.reuters_autologin`: un re-login automático sin frenos acabó con la cuenta
 bloqueada por IP (08-2026), porque cada intento fallido contra el muro DataDome
 cuenta como «unsuccessful sign-in attempt». Si no la rehace, se limita a avisar:
-rehacerla es cosa de un humano, desde «ajustes → iniciar sesión en Reuters».
+rehacerla es cosa de un humano, desde «Ajustes → Iniciar sesión en Reuters».
 
 El intervalo lo fija ``reuters_keepalive_minutes`` (config). Se serializa con
 las búsquedas mediante el lock del runner (una sola instancia de navegador
@@ -240,12 +240,11 @@ def revisa_atraso(settings=None) -> bool:
         settings,
         CLAVE_VIGILANCIA,
         False,
-        "[newsphotostalker] el keep-alive de Reuters no se está ejecutando",
+        "[Entrelíneas] el keep-alive de Reuters no se está ejecutando",
         (
             f"El keep-alive lleva sin dar señal desde {ultima.isoformat(timespec='minutes')} "
             f"({horas:.1f} h), y debería hacerlo cada {minutos} min.\n\n"
-            "No es que Reuters falle: es que lo que EVITA que falle no se está "
-            "ejecutando. Si no se corrige, la sesión caducará por su cuenta y "
+            "Si no se corrige, la sesión de Reuters caducará y "
             "habrá que rehacer el login a mano.\n\n"
             "Mira el registro del programa por si el planificador no arrancó, y "
             "que reuters_keepalive_minutes siga puesto en la configuración."
@@ -509,7 +508,7 @@ def _keepalive_locked(settings, cred) -> None:
         # reuters_autologin) solo se intenta desde aquí, una vez por caída: teclear
         # la contraseña contra el muro DataDome cuenta cada fallo y bloqueó la
         # cuenta por IP en 08-2026. Si no la rehace, rehacerla es cosa de un
-        # humano, desde «ajustes → iniciar sesión en Reuters»; se avisa por el
+        # humano, desde «Ajustes → Iniciar sesión en Reuters»; se avisa por el
         # canal de la SESIÓN y diciendo cuántos días aguantó, que es el dato que
         # calibra cuándo conviene avisar por adelantado.
         url_vista = getattr(adapter, "url_caida", None)
@@ -548,7 +547,7 @@ def _keepalive_locked(settings, cred) -> None:
             log.warning("keepalive: sesión de Reuters rehecha sola. %s", duracion)
             alerts.informa(
                 settings,
-                "[newsphotostalker] sesión de Reuters rehecha sola",
+                "[Entrelíneas] sesión de Reuters rehecha sola",
                 f"La sesión aguantó {edad:.1f} días; el login automático la ha rehecho."
                 if edad is not None
                 else "El login automático ha rehecho la sesión de Reuters.",
@@ -582,7 +581,7 @@ def _keepalive_locked(settings, cred) -> None:
             settings,
             CLAVE_SESION,
             False,
-            "[newsphotostalker] la sesión de Reuters ha caducado",
+            "[Entrelíneas] la sesión de Reuters ha caducado",
             (
                 f"El keep-alive ha encontrado la sesión de Reuters caída. {duracion}"
                 + prueba

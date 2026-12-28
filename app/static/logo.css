@@ -1,0 +1,85 @@
+/* Logo de entrelíneas: estado en reposo y apertura al pasar el puntero.
+   Las medidas van en unidades del viewBox (1000 = cuerpo de la letra).
+   Contrato y origen de los números: docs/modulos/logo.md. */
+
+.lg, .lg-fijo { display: block; width: 100%; height: auto; overflow: visible; color: var(--t); }
+.lg-zona { display: block; }
+.lg-tilde, .lg-trazo { fill: var(--n); }
+
+.lg-base { fill: #4a3a18; }
+/* Perforaciones: se ve el fondo de la página, que cambia según el sitio. */
+.lg-perf { stroke: var(--lg-fondo, var(--f)); stroke-width: 38; stroke-dasharray: 36 37.75; }
+
+/* Reposo. Estos tiempos son los de salida: cierre breve, sin retardos. */
+.lg-m { transition: transform .32s cubic-bezier(.5,0,.2,1); }
+.lg-col {
+  transform: scaleY(0);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform .32s cubic-bezier(.5,0,.2,1);
+}
+.lg-tira { transform: translateX(1770px); transition: transform .32s ease-in; }
+.lg-neg { transition: opacity .2s; }
+.lg-pos { opacity: 0; transition: opacity .2s; }
+.lg-trazo { opacity: 0; transition: opacity .12s; }
+.lg-eje {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 130;
+  stroke-dasharray: 2136;
+  stroke-dashoffset: 2136;
+  /* Se rebobina cuando el trazo ya no se ve. */
+  transition: stroke-dashoffset 0s .12s;
+}
+.lg-luz { fill: var(--a); opacity: 0; transform: scaleX(0); transform-box: fill-box; transform-origin: 55% center; }
+.lg-punta { transform-origin: 2556px -581px; transform-box: view-box; }
+
+/* Apertura: raya de luz, letras desde la tilde hacia los lados, película que
+   frena, lápiz que rodea la foto y foto que se revela. */
+@media (prefers-reduced-motion: no-preference) {
+  .lg-zona:is(:hover, :focus-visible, .lg-abierto) {
+    .lg-luz { animation: lg-luz .62s cubic-bezier(.2,.7,.2,1); }
+    .lg-m, .lg-col { transition: transform .62s cubic-bezier(.3,1.25,.4,1) calc(.16s + var(--i, 0) * .035s); }
+    .lg-sup .lg-m, .lg-sube { transform: translateY(-300px); }
+    .lg-inf .lg-m { transform: translateY(300px); }
+    .lg-col { transform: scaleY(1); transition-timing-function: cubic-bezier(.2,.7,.2,1); }
+    .lg-tira { transform: none; transition: transform 1.25s cubic-bezier(.12,.62,.14,1) .1s; }
+    .lg-trazo { opacity: 1; transition: opacity 0s 1.3s; }
+    .lg-eje { stroke-dashoffset: 0; transition: stroke-dashoffset 0.8s cubic-bezier(.45,.05,.35,1) 1.3s; }
+    .lg-punta { animation: lg-lapiz 2.5s linear; }
+    .lg-pos { opacity: 1; transition: opacity .7s ease-in-out 2s; }
+    .lg-neg { opacity: .38; transition: opacity .7s ease-in-out 2s; }
+  }
+}
+@keyframes lg-luz {
+  0% { transform: scaleX(0); opacity: 1; }
+  55% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+/* La punta sigue el mismo trazo y a la misma velocidad que .lg-eje. */
+@keyframes lg-lapiz {
+  0% { transform: translate(0px, 0px) rotate(0deg); }
+  42% { transform: translate(0px, 0px) rotate(0deg); }
+  52% { transform: translate(208px, 377px) rotate(14deg); }
+  53.6% { transform: translate(227px, 383px) rotate(14deg); }
+  55.2% { transform: translate(267px, 396px) rotate(14deg); }
+  56.8% { transform: translate(323px, 431px) rotate(14deg); }
+  58.4% { transform: translate(385px, 505px) rotate(14deg); }
+  60% { transform: translate(414px, 635px) rotate(14deg); }
+  61.6% { transform: translate(338px, 789px) rotate(14deg); }
+  63.2% { transform: translate(146px, 877px) rotate(14deg); }
+  64.8% { transform: translate(-83px, 853px) rotate(14deg); }
+  66.4% { transform: translate(-252px, 705px) rotate(14deg); }
+  68% { transform: translate(-230px, 508px) rotate(14deg); }
+  69.6% { transform: translate(-112px, 383px) rotate(14deg); }
+  71.2% { transform: translate(16px, 332px) rotate(14deg); }
+  72.8% { transform: translate(128px, 330px) rotate(14deg); }
+  74.4% { transform: translate(214px, 345px) rotate(14deg); }
+  76% { transform: translate(275px, 371px) rotate(14deg); }
+  77.6% { transform: translate(317px, 400px) rotate(14deg); }
+  79.2% { transform: translate(345px, 422px) rotate(14deg); }
+  80.8% { transform: translate(364px, 437px) rotate(14deg); }
+  82.4% { transform: translate(375px, 445px) rotate(14deg); }
+  84% { transform: translate(378px, 447px) rotate(14deg); }
+  100% { transform: translate(0px, 0px) rotate(0deg); }
+}

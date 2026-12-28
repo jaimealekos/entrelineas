@@ -11,8 +11,8 @@ macOS), así que un perfil copiado a otra máquina llega con las cookies
 ilegibles. Lo que se exporta es el ``storage_state`` de Playwright: cookies y
 almacenamiento local **ya descifrados**, en un JSON portable entre sistemas.
 
-    Portátil:  ajustes → exportar sesión   → sesion-reuters.json
-    Servidor:  ajustes → importar sesión   → y ya busca sin pedir nada
+    Portátil:  Ajustes → Exportar sesión   → sesion-reuters.json
+    Servidor:  Ajustes → Importar sesión   → y ya busca sin pedir nada
 """
 
 from __future__ import annotations
@@ -46,8 +46,8 @@ def export_state() -> dict[str, Any]:
         page.wait_for_timeout(4000)
         if not adapter._looks_logged_in():
             raise SessionError(
-                "aquí tampoco hay sesión de Reuters que exportar: inicia sesión "
-                "primero con «iniciar sesión en Reuters»"
+                "no hay ninguna sesión de Reuters que exportar; se requiere un inicio de "
+                "sesión previo"
             )
         estado = adapter._context.storage_state()
 
@@ -64,7 +64,7 @@ def import_state(estado: dict[str, Any]) -> str:
     """
     cookies = estado.get("cookies") if isinstance(estado, dict) else None
     if not isinstance(cookies, list) or not cookies:
-        raise SessionError("el fichero no parece una sesión exportada (no trae cookies)")
+        raise SessionError("el fichero no contiene una sesión exportada (sin cookies)")
 
     with _adapter() as adapter:
         contexto = adapter._context
@@ -81,8 +81,8 @@ def import_state(estado: dict[str, Any]) -> str:
         page.wait_for_timeout(6000)
         if not adapter._looks_logged_in():
             raise SessionError(
-                "la sesión importada no vale (probablemente ha caducado); "
-                "vuelve a exportarla en el equipo donde funciona"
+                "la sesión importada no es válida, posiblemente por caducidad; "
+                "repetir la exportación en el equipo de origen"
             )
 
     # Una sesión importada también es una sesión recién nacida: fecha para poder
@@ -90,7 +90,7 @@ def import_state(estado: dict[str, Any]) -> str:
     from .keepalive import marca_login_humano
 
     marca_login_humano(get_settings(), via="sesión importada")
-    return f"sesión importada ({len(cookies)} cookies): Reuters ya no pedirá login aquí"
+    return f"sesión importada ({len(cookies)} cookies)"
 
 
 def _restaura_local_storage(page, origins: list[dict]) -> None:

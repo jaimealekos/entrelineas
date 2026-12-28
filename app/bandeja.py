@@ -85,7 +85,7 @@ def arrancar(url: str, al_salir) -> None:
         pystray.MenuItem("Abrir panel", abrir, default=True),
         pystray.MenuItem("Salir", salir),
     )
-    icono = pystray.Icon("newsphotostalker", _imagen(), "newsphotostalker", menu)
+    icono = pystray.Icon("entrelineas", _imagen(), "entrelíneas", menu)
     log.info("icono en la bandeja; el panel está en %s", url)
     icono.run()
     al_salir()
