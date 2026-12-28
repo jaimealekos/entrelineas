@@ -50,7 +50,7 @@ se vieron.
 
 ## Configuración
 `reuters_bloqueo_pausa_horas: 24`: entero >= 1, validado como
-`reuters_autologin_pausa_horas`. Va en `config.example.yaml`, MANUAL y README.
+`reuters_autologin_pausa_horas`. Va en `config.example.yaml`, manual y README.
 
 ## Pruebas (sin red)
 - `bloqueo_ip`: un marco con `t=bv` da True; con `t=fe`, False; el texto en un

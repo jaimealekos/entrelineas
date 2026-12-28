@@ -6,6 +6,8 @@ Responsabilidad: pintar el nombre del programa, «entrelíneas», y su apertura 
 - `app/templates/_logo.html`: macros `logo(id)` (animado) y `logo_fijo()` (barra móvil).
 - `app/static/logo.css`: colores, reposo y animación.
 - `app/static/logo-negativos.webp` (tira) y `logo-destacada.webp` (la foto en positivo).
+- `scripts/letrero.py`: genera de los anteriores el letrero animado del README
+  (`docs/assets/wordmark.svg` y `wordmark-dark.svg`). Se relanza si cambia cualquiera de ellos.
 - `tests/test_logo.py`.
 
 ## Reglas
@@ -35,7 +37,7 @@ puestos 4 a 11; la destacada es el 8. Los puestos 1 a 3 solo pasan corriendo y r
 | 11 | duelo ante un cuerpo cubierto | `duelo.webp` |
 
 Todas de Jaime Alekos (26-12-2026); no van bajo la licencia MIT. El crédito sale en
-los README. «Acerca de» las enseña como película, sin ampliarlas: la lista `negativos` de
+el README. «Acerca de» las enseña como película, sin ampliarlas: la lista `negativos` de
 `acerca.html` sigue el orden de los puestos 4 a 11, porque el negativo se recorta de la tira.
 `garaje` y `barro` venían con bandas negras: están recortadas a 3:2; las demás se guardan enteras.
 Negativo: cada canal se invierte a un tramo que imita la máscara naranja de la película en color

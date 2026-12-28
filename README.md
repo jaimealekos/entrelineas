@@ -1,180 +1,86 @@
-<p align="right"><b>English</b> · <a href="README.es.md">Español</a></p>
-
-# entrelíneas
-
-<p align="center"><strong><!-- SINOPSIS_PROGRAMA -->Monitor for press agency photographers: AP, Reuters, AFP and Getty<!-- /SINOPSIS_PROGRAMA --></strong></p>
-
-<p align="center"><!-- DESARROLLO_PROGRAMA -->Searches the four agencies on a schedule, by photographer or&nbsp;by&nbsp;text.<br>Downloads the new photos with caption, byline, credit and date,<br>and archives them on&nbsp;the&nbsp;computer. Shows them on one home page,<br>grouped by story, and marks the ones not&nbsp;yet&nbsp;seen.<!-- /DESARROLLO_PROGRAMA --></p>
-
-Version 1.5.0. MIT licence. Windows, macOS, Linux.
-
-[Releases](../../releases) · [Manual (Spanish)](MANUAL.md)
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark-dark.svg">
+    <img alt="entrelíneas" src="docs/assets/wordmark.svg" width="380">
+  </picture>
+</h1>
 
 <p align="center">
-  <img src="docs/screenshots/01-dashboard.png" alt="Home page" width="860">
+  <a href="docs/CHANGELOG.md"><img alt="Versión" src="https://img.shields.io/github/v/release/jaimealekos/entrelineas?label=versi%C3%B3n"></a>
+  <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-green"></a>
+  <img alt="Plataforma" src="https://img.shields.io/badge/plataforma-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.12-3776ab">
 </p>
 
-## Purpose
+<p align="center"><strong><!-- SINOPSIS_PROGRAMA -->Vigilante de fotógrafos de agencia: AP, Reuters, AFP y Getty<!-- /SINOPSIS_PROGRAMA --></strong></p>
 
-Periodic search of the four agencies by photographer or text query.
-New images are downloaded and stored locally with caption, byline, credit and
-date. One panel for all agencies. Single user. Web interface on the local
-machine.
+<p align="center"><!-- DESARROLLO_PROGRAMA -->Busca cada cierto tiempo por fotógrafo o por texto en las&nbsp;cuatro&nbsp;agencias<br><br>Descarga las fotos nuevas con su pie, autor, crédito y fecha, y las archiva en&nbsp;el&nbsp;equipo<br><br>Las reúne en una portada, agrupadas por noticia, y marca las que aún no se&nbsp;han&nbsp;visto<!-- /DESARROLLO_PROGRAMA --></p>
 
-## Functions
+<p align="center"><a href="https://github.com/jaimealekos/entrelineas/releases/latest"><strong>Descarga para Windows, macOS o Linux</strong></a>: descomprimir y abrir entrelineas. No&nbsp;requiere&nbsp;instalación.</p>
 
-- Search by photographer or by text, per agency.
-- Global refresh on a schedule (minimum interval: 24 h) or on demand.
-  Random advance of up to `refresh_jitter_minutes` (default 20).
-- Home page with the new photos of every search, grouped by story.
-- Archive by day and month, with an agency filter.
-- New-image flag per search. Cleared on opening that search, or once all its new
-  photos have been scrolled through on the home page: each one counts as seen
-  when fully in view after the first scroll.
-- Per-search results calendar: days of the month with photos, and how many.
-- Month column on each search page: highlights the month in view while scrolling.
-- Left/right arrow keys on a photo page: previous/next photo of its search.
-  New photos get a dashed red outline the first time they are opened.
-- Action bar above the open photo: back to the page it was opened from, next
-  new photo, copy caption, download and view at the agency.
-- Thumbnail strip beside the open photo with its whole search. New photos get a
-  red frame until opened.
-- Groups. Drag-and-drop ordering. Group feed: all images of the group's
-  searches, newest first.
-- Backfill: retrieval of older images up to the retention limit.
-- Retention per search: by age (months) or by size (MB). Automatic purge.
-- Backoff on HTTP 429/403: agency paused 30 min to 24 h, step per block,
-  reset on success. If an agency is backed off, its failed searches are retried
-  automatically when the backoff ends (up to 3 times, never later than the next
-  refresh).
-- Optional user fetch module for Getty/AFP.
-- Getty/AFP share a cap of `getty_fichas_por_hora` large photo detail pages per
-  hour (default 20; 0 = always keep the 612 px comp).
-- Webhook alerts, edge-triggered.
-- Chrome User-Agent kept current (Google version API, weekly cache).
+![Novedades](docs/screenshots/01-novedades.png)
 
-## Agencies
+## Funciones
 
-| Agency  | Account  | Method                              | Stored size |
-|---------|----------|-------------------------------------|-------------|
-| AP      | none     | public search API                   | 1024 px     |
-| Getty   | none     | server-rendered pages, gettyimages.es | 2048 px   |
-| AFP     | none     | via Getty                           | 2048 px     |
-| Reuters | required | headless browser, user session      | 640 px      |
+- **Búsquedas.** Por fotógrafo o por texto, en AP, Reuters, AFP y Getty. Se ordenan en grupos, por arrastre; cada grupo tiene su página con todas sus fotos.
+- **Refresco programado.** Todas las búsquedas en un lote, cada 24 h como mínimo, con un adelanto aleatorio. También a petición.
+- **Novedades.** Portada con las fotos nuevas de todas las búsquedas, agrupadas por reportaje. Cada foto queda vista cuando aparece entera al desplazarse.
+- **Ficha de foto.** Pie, autor, crédito y fecha. Copia el pie, descarga la imagen y abre la foto en la web de la agencia. `←` y `→` recorren la búsqueda; una tira de miniaturas marca en rojo las nuevas.
+- **Archivo.** Todas las fotos por días y meses, con filtro por agencia. Calendario por búsqueda con los días que tienen fotos.
+- **Histórico y retención.** Rellena hacia atrás hasta el límite de cada búsqueda, en meses o en MB, y borra lo que lo supera.
+- **Retroceso ante bloqueos.** Un HTTP 429 o 403 deja la agencia en pausa de 30 min a 24 h; las búsquedas fallidas se repiten al acabar.
+- **Avisos.** Por webhook, uno por avería: agencia caída o sesión de Reuters caducada.
 
-Sizes are the largest unlicensed previews each service delivers. Watermarked.
-Licensing is the user's matter.
+| Ficha de foto | Búsquedas y calendario |
+|---|---|
+| ![Ficha de foto](docs/screenshots/02-ficha.png) | ![Búsquedas y calendario](docs/screenshots/03-busquedas.png) |
+| **Fotos de un grupo** | **Archivo por meses** |
+| ![Fotos de un grupo](docs/screenshots/04-grupo.png) | ![Archivo por meses](docs/screenshots/05-archivo.png) |
 
-Getty: queried at gettyimages.es. gettyimages.com returns 403 to the
-application since 30-10-2026. Photographer name must be exact and complete.
+## Requisitos
 
-<p align="center">
-  <img src="docs/screenshots/02-reuters.png" alt="Reuters search" width="860">
-</p>
+- Windows, macOS o Linux. El paquete incluye Python y las dependencias.
+- Reuters: cuenta propia de Reuters Connect y un navegador (Chrome, Edge, Brave o Chromium). Los paquetes de macOS y Linux incluyen Chromium. AP, AFP y Getty no piden cuenta.
+- Permiso de escritura en la carpeta del programa: no descomprimir en `C:\Archivos de programa`.
 
-<p align="center">
-  <img src="docs/screenshots/03-getty.png" alt="Getty search" width="860">
-</p>
+## Uso
 
-## Installation
+1. Descomprimir el paquete y abrir `entrelineas.bat` (Windows), `entrelineas.app` (macOS) o `./entrelineas` (Linux). El programa queda en un icono junto al reloj y el panel se abre en el navegador.
+2. Entrar con `admin` / `admin` y cambiar la contraseña en Ajustes, «Cuenta de usuario».
+3. En Búsquedas, añadir una con su agencia, tipo, consulta y grupo. Se llena sola la primera vez.
+4. Para Reuters, iniciar la sesión una vez en Ajustes, «Iniciar sesión en Reuters».
 
-Download the package for the system from [releases](../../releases). Unpack.
-Python, Playwright and dependencies are included.
+Referencia completa: [manual](docs/manual.md). Servidor con Docker o systemd: [despliegue](app/deploy/README.md). Desde el código: [contribuciones](.github/CONTRIBUTING.md).
 
-| System  | Launch                       |
-|---------|------------------------------|
-| Windows | `entrelineas.bat`       |
-| macOS   | `entrelineas.app`       |
-| Linux   | `./entrelineas`         |
+## Agencias
 
-Linux, installation script:
+| Agencia | Cuenta | Método | Tamaño guardado |
+|---|---|---|---|
+| AP | no | API pública de búsqueda | 1024 px |
+| Getty | no | páginas de gettyimages.es | 2048 px |
+| AFP | no | a través de Getty | 2048 px |
+| Reuters | necesaria | navegador con la sesión del usuario | 640 px |
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/jaimealekos/newsphotostalker/main/install.sh | sh
-```
+Los tamaños son los de la mayor previsualización que cada servicio da sin licencia, con marca de agua. El programa no descarga originales. En Getty y AFP, el nombre del fotógrafo tiene que ser exacto y completo.
 
-The program runs from a tray icon (macOS: menu bar). The panel opens in the
-default browser. Initial credentials: `admin` / `admin`. Change under
-`ajustes → tu cuenta`. A password change closes all sessions of the user.
+## Configuración
 
-Data directory: `data/`, beside the launcher. Contains database, images,
-browser profile, key and log. Backup of `data/` is a full backup. The
-directory must be writable: do not unpack into `C:\Program Files`.
+`config.local.yaml`, junto al programa. Se crea en el primer arranque; todas las claves están comentadas en [`config.example.yaml`](app/config.example.yaml).
 
-Log: `data/entrelineas.log`. Rotation at 10 MB, 5 files kept. Also under
-Docker. Windows: `entrelineas (consola).bat` runs with a visible console.
+| Clave | Por defecto | Efecto |
+|---|---|---|
+| `mode` | `live` | `live`: agencias reales; `mock`: fotos sintéticas, sin red. Desde el código, `mock` |
+| `data_dir` | `./data` | base, fotos, sesión de Reuters y registro. Copiar esta carpeta es la copia de seguridad |
+| `refresh_jitter_minutes` | `20` | adelanto aleatorio máximo del refresco |
+| `getty_fichas_por_hora` | `20` | fotos de Getty y AFP a 2048 px por hora; pasado el tope, a 612 px |
+| `reuters_keepalive_minutes` | `60` | intervalo con el que se mantiene viva la sesión de Reuters |
+| `reuters_autologin` | `false` | un intento de entrada automática por caída de sesión, nunca con CAPTCHA |
+| `alerts.webhook_url` | vacío | dirección que recibe los avisos |
 
-Panel language: Spanish.
+## Privacidad
 
-### macOS
+Las fotos, la base y las contraseñas quedan en el equipo. El programa se conecta a las agencias, a `googleapis.com` para saber la versión vigente de Chrome y, si se configura, al webhook de avisos. Sin telemetría.
 
-Unsigned application. On first launch: cancel the warning, then
-System Settings → Privacy & Security → Open Anyway. Alternative, from the
-program directory:
+## Licencia
 
-```sh
-xattr -dr com.apple.quarantine . && ./entrelineas
-```
-
-### Server
-
-```sh
-entrelineas --host 0.0.0.0 --sin-navegador
-```
-
-Docker: `docker-compose.yml` in the repository root.
-
-## Reuters session
-
-Manual sign-in, once: `Ajustes → Iniciar sesión en Reuters`. A browser window
-opens. On close, the session is verified and stored in `data/browser/`.
-Searches run headless thereafter.
-
-- Keep-alive: minimal search every `reuters_keepalive_minutes` (default 60).
-- Session loss: confirmed on two consecutive keep-alive passes, then alert.
-- Automatic sign-in (`reuters_autologin: true`, off by default): one attempt
-  per confirmed loss, at most one per 24 h. Not attempted with a CAPTCHA
-  visible. Disabled after a failure until a manual sign-in.
-- Assisted sign-in (Docker): alert carries a link to `/reuters/asistido`.
-  User solves the CAPTCHA in noVNC; the program enters the credentials.
-  It opens Chrome without Playwright (over CDP), because DataDome blocks
-  Playwright-launched Chrome at sign-in.
-- Server without display: `sh deploy/docker/login_novnc.sh`, or export the
-  session on another machine (`Exportar sesión`) and import it
-  (`Importar sesión`).
-- IP block by DataDome (whole page replaced; a DataDome frame over the login
-  form is a dropped session, not a block): Reuters untouched for `reuters_bloqueo_pausa_horas`
-  (default 24). One alert. Automatic resumption.
-
-Browser: installed Chrome, Edge, Brave or Chromium. Bundled on macOS and Linux.
-
-## Build from source
-
-Python 3.12.
-
-```sh
-git clone https://github.com/jaimealekos/newsphotostalker.git entrelineas
-cd entrelineas
-python -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m playwright install chromium
-cp config.example.yaml config.local.yaml
-.venv/bin/python run.py
-```
-
-Tests: `python -m pytest -q`.
-Packages: built and checked by [GitHub Actions](.github/workflows/release.yml)
-on each `v*` tag.
-
-Components: FastAPI, SQLAlchemy/SQLite, APScheduler, Playwright (Reuters only).
-No telemetry. Network traffic limited to the four agencies and, if
-configured, the alert webhook.
-
-## Licence
-
-[MIT](LICENSE).
-
-Entrelíneas is not affiliated with AP, Reuters, AFP or Getty Images.
-Photographs belong to their authors and agencies.
-
-Logo photographs (`app/static/logo-*.webp`, `app/static/negativos/`): © Jaime
-Alekos. Not covered by the MIT licence.
+[MIT](LICENSE) © 2026 Jaime Alekos. Las fotografías del logotipo (`app/app/static/logo-*.webp`, `app/app/static/negativos/` y `docs/assets/`) son de Jaime Alekos y quedan fuera de la licencia MIT. Las de las capturas pertenecen a sus autores y agencias. Programa no afiliado a AP, Reuters, AFP ni Getty Images.

@@ -6,7 +6,7 @@ Responsabilidad: barra de acciones encima de la foto en la ficha (`/asset/<id>`)
 ## Ficheros
 - Código: `app/services.py`, `app/main.py` (`asset_detail`), `app/templates/asset.html`, `app/static/app.js`, `app/static/styles.css`.
 - Pruebas: `tests/test_ficha_foto.py`.
-- Documentación: `MANUAL.md` (párrafo «Ficha de foto»).
+- Documentación: `docs/manual.md` (párrafo «Ficha de foto»).
 
 ## Interfaz pública
 ```python
@@ -58,7 +58,7 @@ El botón dice «Copiado» o, si no se pudo, «No se pudo copiar», 1500 ms, y v
   verticales se cortan. En `.ft:has(img.full) .vi-foto`: `grid-template: none`, que la foto mayor pueda desplazarse.
 
 ## Textos
-Impersonales, secos, sin tuteo. En `MANUAL.md`, una viñeta con la barra y sus acciones junto a «Ficha de foto».
+Impersonales, secos, sin tuteo. En `docs/manual.md`, una viñeta con la barra y sus acciones junto a «Ficha de foto».
 
 ## Criterio de aceptación
 1. `next_new_id`: la siguiente después de la abierta; da la vuelta; `None` sin nuevas; nunca la propia.

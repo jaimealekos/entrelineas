@@ -105,7 +105,7 @@ Hoy el trigger `interval` dispara siempre en la rejilla exacta ancla + n·interv
   memoiza y no repite el aviso dentro de la hora.
 
 ## Documentación (convención del proyecto: comportamiento cambiado → todo junto)
-- `MANUAL.md`, `README.md`, `README.es.md`: refresco con adelanto aleatorio de hasta
+- `docs/manual.md`, `README.md`: refresco con adelanto aleatorio de hasta
   `refresh_jitter_minutes`; retroceso por agencia ante 429/403; User-Agent automático.
 - `config.example.yaml`: `refresh_jitter_minutes`.
 
